@@ -8,8 +8,8 @@ const deshacer: Estado[] = [];
 export let fallaGuardado = false;
 
 const abrir = () => new Promise<IDBDatabase>((si, no) => {
-  const r = indexedDB.open('entrenador-pro', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('estado');
+  const r = indexedDB.open('entrenador-pro', 2);
+  r.onupgradeneeded = () => { for (const n of ['estado', 'imagenes']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
   r.onsuccess = () => si(r.result); r.onerror = () => no(r.error);
 });
 async function leer(): Promise<Estado | undefined> {
@@ -22,6 +22,10 @@ async function escribir(e: Estado) {
 }
 
 // Mientras se escribe, los cambios se acumulan y solo se guarda el último. Arrastrar una ficha genera decenas por segundo.
+/** Lectura y escritura sueltas: imágenes y conexión con Google. No entran en la copia. */
+export async function leerDato<T>(caja: 'estado' | 'imagenes', clave: string): Promise<T | undefined> { const bd = await abrir(); return new Promise((si, no) => { const r = bd.transaction(caja).objectStore(caja).get(clave); r.onsuccess = () => { bd.close(); si(r.result); }; r.onerror = () => no(r.error); }); }
+export async function ponerDato(caja: 'estado' | 'imagenes', clave: string, v: unknown): Promise<void> { const bd = await abrir(); return new Promise((si, no) => { const t = bd.transaction(caja, 'readwrite'), o = t.objectStore(caja); if (v === undefined) o.delete(clave); else o.put(v, clave); t.oncomplete = () => { bd.close(); si(); }; t.onerror = () => no(t.error); }); }
+
 let escribiendo = false, pendiente = false;
 function guardar() {
   if (escribiendo) { pendiente = true; return; }
@@ -36,9 +40,10 @@ export async function arrancar() {
   // Pide al navegador que no borre los datos si falta espacio.
   try { navigator.storage?.persist?.().catch(() => {}); } catch { /* no disponible */ }
 }
-export const normalizar = (e: Partial<Estado>): Estado => { const b = estadoInicial(); return { ...b, ...e, version: 1, equipo: { ...b.equipo, ...e.equipo }, ia: { ...b.ia, ...e.ia }, ajustes: { ...b.ajustes, ...e.ajustes }, gobierno: { ...b.gobierno, ...e.gobierno } }; };
+export const normalizar = (e: Partial<Estado>): Estado => { const b = estadoInicial(); return { ...b, ...e, version: 1, equipo: { ...b.equipo, ...e.equipo }, ia: { ...b.ia, ...e.ia }, ajustes: { ...b.ajustes, ...e.ajustes }, curso: { ...b.curso, ...e.curso }, gobierno: { ...b.gobierno, ...e.gobierno } }; };
 
 export const ver = () => estado;
+export const alCambiar = (o: () => void) => { oyentes.add(o); return () => { oyentes.delete(o); }; };
 export function cambiar(f: (e: Estado) => Estado, conDeshacer = false) {
   if (conDeshacer) { deshacer.push(estado); if (deshacer.length > 20) deshacer.shift(); }
   const antes = estado; estado = f(estado);

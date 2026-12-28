@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { cambiar, useEstado } from '../almacen';
-import { Copiar, Pestanas } from '../componentes/ui';
+import { Copiar, Hoja, Pestanas } from '../componentes/ui';
 import { MEJOR_ASI, MOMENTOS_FRASE, type MomentoFrase } from '../contenido/frases';
 import { DESTINOS, GUIAS, MENSAJES, PEDIR, type Destino } from '../contenido/guias';
 import { conNombre, frasesDe } from '../frasesDia';
 import { nuevoId, type Estado } from '../modelo';
-import { DIAS, enTexto, iso, semana } from '../reglas';
+import { DIAS, enTexto, iso } from '../reglas';
+import { proximo, semanaDe } from '../partidos';
+import { enviarCorreo, usarPuente } from '../puente';
 import { MejorarMensaje } from './Motores';
 
-export function Comunicar() {
-  const [v, pon] = useState<'frases' | 'guias' | 'pedir' | 'mensajes'>('frases');
+export function Comunicar({ v: ini }: { v?: 'mensajes' }) {
+  const [v, pon] = useState<'frases' | 'guias' | 'pedir' | 'mensajes'>(ini ?? 'frases');
   return <><h1>{{ frases: 'Qué decir en cada momento', guias: 'Conversaciones difíciles', pedir: 'Qué pedir a cada uno', mensajes: 'Mensajes listos para enviar' }[v]}</h1>
     <Pestanas xs={{ frases: 'Frases', guias: 'Conversaciones', pedir: 'Qué pedir', mensajes: 'Mensajes' }} v={v} pon={pon} />
     {v === 'frases' ? <Frases /> : v === 'guias' ? <Guias /> : v === 'pedir' ? <Pedir /> : <Mensajes />}</>;
@@ -38,17 +40,21 @@ function Pedir() {
 }
 
 const rellena = (t: string, e: Estado) => {
-  const q = e.equipo, s = semana(q, new Date()), p = s.find((d) => d.tipo === 'partido'), hoy = iso(new Date());
-  const v: Record<string, string> = { equipo: q.nombre, entrenador: q.entrenador || '[tu nombre]', rival: q.rival || '[rival]', dia: p && p.fecha >= hoy ? enTexto(p.fecha) : '[día]', hora: q.hora, dias: q.dias.map((d) => DIAS[d].toLowerCase()).join(', '), convocados: e.jugadores.filter((j) => j.estado === 'disponible').map((j) => `${j.dorsal} ${j.nombre}`).join('\n') || '[jugadores]', objetivo: e.sesiones.filter((x) => s.some((d) => d.fecha === x.fecha)).map((x) => x.objetivo.toLowerCase()).join(', ') || '[objetivo]' };
+  const q = e.equipo, s = semanaDe(e, new Date()), p = s.find((d) => d.tipo === 'partido'), hoy = iso(new Date()), par = proximo(e, hoy);
+  const v: Record<string, string> = { equipo: q.nombre, entrenador: q.entrenador || '[tu nombre]', rival: par?.rival || q.rival || '[rival]', dia: par ? `${enTexto(par.fecha)} a las ${par.hora}` : p && p.fecha >= hoy ? enTexto(p.fecha) : '[día]', hora: q.hora, dias: q.dias.map((d) => DIAS[d].toLowerCase()).join(', '), convocados: e.jugadores.filter((j) => (par ? par.convocados.includes(j.id) : j.estado === 'disponible')).map((j) => `${j.dorsal} ${j.nombre}`).join('\n') || '[jugadores]', objetivo: e.sesiones.filter((x) => s.some((d) => d.fecha === x.fecha)).map((x) => x.objetivo.toLowerCase()).join(', ') || '[objetivo]' };
+  if (par?.lugar) t = t.replace('Campo: \n', `Campo: ${par.lugar}\n`);
   return t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `[${k}]`);
 };
 function Mensajes() {
   const e = useEstado((x) => x), [id, pon] = useState(MENSAJES[0].id), m = MENSAJES.find((x) => x.id === id)!;
   const [a, asunto] = useState(rellena(m.asunto, e)), [c, cuerpo] = useState(rellena(m.cuerpo, e));
   const familias = ['m-golpe', 'm-arbitro'].includes(id) ? [] : [...new Set(e.jugadores.map((j) => j.familia.email.trim()).filter(Boolean))];
+  const { p } = usarPuente(), puede = !!p.url && !!p.clave && !e.ejemplo, [ab, abre] = useState<string | null>(null), [err, falla] = useState(''), [esp, espera] = useState(false), [otros, mas] = useState('');
+  const para = [...new Set([...familias, ...otros.split(/[\s,;]+/).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x))])];
   const correo = `mailto:?${familias.length ? `bcc=${familias.map(encodeURIComponent).join(',')}&` : ''}subject=${encodeURIComponent(a)}&body=${encodeURIComponent(c)}`;
   return <div className="cols"><section className="pila"><label className="c">Tipo de mensaje<select value={id} onChange={(x) => { const n = MENSAJES.find((y) => y.id === x.target.value)!; pon(n.id); asunto(rellena(n.asunto, e)); cuerpo(rellena(n.cuerpo, e)); }}>{MENSAJES.map((x) => <option key={x.id} value={x.id}>{x.t}</option>)}</select></label>
     <label className="c">Asunto<input value={a} onChange={(x) => asunto(x.target.value)} /></label><label className="c">Mensaje<textarea style={{ minHeight: 330 }} value={c} onChange={(x) => cuerpo(x.target.value)} /></label>
-    <div className="fila"><a className="b si" href={correo}>Abrir en mi correo</a><Copiar t={c} r="Copiar para WhatsApp" c="b" /><MejorarMensaje texto={c} pon={cuerpo} /></div></section>
-    <aside className="pila"><div className="caja pila"><h2>Quién lo recibirá</h2><p>{id === 'm-arbitro' ? 'Escribe la dirección del comité o del club.' : id === 'm-golpe' ? 'Solo esa familia. Escribe su dirección en tu correo y llámala también.' : familias.length ? `${familias.length} familias, en copia oculta. Nadie ve las direcciones de los demás.` : 'Todavía no hay correos de familias. Añádelos en cada jugador.'}</p><p>La aplicación no envía nada: se abre tu correo y decides tú.</p></div><p className="nota">Con menores, escribe siempre a la familia y nunca al jugador en privado.</p></aside></div>;
+    <div className="fila">{puede && <button className="b si" onClick={() => { falla(''); abre(nuevoId()); }}>Enviar desde aquí</button>}<a className={'b' + (puede ? '' : ' si')} href={correo}>Abrir en mi correo</a><Copiar t={c} r="Copiar para WhatsApp" c="b" /><MejorarMensaje texto={c} pon={cuerpo} /></div></section>
+    <aside className="pila"><div className="caja pila"><h2>Quién lo recibirá</h2><p>{id === 'm-arbitro' ? 'Escribe la dirección del comité o del club.' : id === 'm-golpe' ? 'Solo esa familia. Escribe su dirección en tu correo y llámala también.' : familias.length ? `${familias.length} familias, en copia oculta. Nadie ve las direcciones de los demás.` : 'Todavía no hay correos de familias. Añádelos en cada jugador.'}</p><p>{puede ? 'Antes de enviar verás el mensaje y los destinatarios.' : <>Se abre tu correo y decides tú. Para enviar desde aquí, <a href="#conexion">conecta tu cuenta</a>.</>}</p></div>{!!e.enviados.length && <div><h3>Enviados</h3>{e.enviados.slice(0, 6).map((x) => <p key={x.id} className="nota">{new Date(x.fecha).toLocaleDateString('es-ES')}: {x.asunto}, a {x.n}</p>)}</div>}<p className="nota">Con menores, escribe siempre a la familia y nunca al jugador en privado.</p></aside>
+    {ab && <Hoja titulo="Revisa antes de enviar" cierra={() => abre(null)}><p><strong>{a}</strong></p><p className="caja" style={{ whiteSpace: 'pre-wrap', maxHeight: 220, overflow: 'auto' }}>{c}</p><label className="c">Añadir direcciones<input value={otros} placeholder="nombre@correo.es" onChange={(x) => mas(x.target.value)} /></label><p><strong>{para.length === 1 ? 'Lo recibirá una persona' : `Lo recibirán ${para.length} personas`}</strong>, en copia oculta{para.length ? `: ${para.join(', ')}` : ''}.</p>{/\[[^\]]+\]|: \n/.test(c + '\n') && <p className="caja amar">Quedan huecos por rellenar en el mensaje.</p>}{err && <p role="alert" style={{ color: 'var(--rojo)', fontWeight: 600 }}>{err}</p>}<div><button className="b si" disabled={!para.length || esp} onClick={async () => { espera(true); falla(''); try { await enviarCorreo(ab, para, a, c); cambiar((x) => ({ ...x, enviados: [{ id: ab, fecha: new Date().toISOString(), asunto: a, n: para.length }, ...x.enviados].slice(0, 100) })); abre(null); dispatchEvent(new CustomEvent('aviso', { detail: 'Correo enviado' })); } catch (x) { falla((x as Error).message); } espera(false); }}>{esp ? 'Enviando…' : `Enviar a ${para.length}`}</button></div></Hoja>}</div>;
 }

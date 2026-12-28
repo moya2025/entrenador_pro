@@ -4,7 +4,8 @@ import { Marca, Pestanas, enVista } from '../componentes/ui';
 import { Pizarra } from '../componentes/Pizarra';
 import { todas, visibles } from '../evolucion';
 import { edadDe, MOMENTOS, nuevoId, tareaNueva, type Momento, type Sesion, type Tarea } from '../modelo';
-import { deIso, enTexto, iso, jugadoresDe, lunesDe, minutosDe, revisar, semana, suma } from '../reglas';
+import { deIso, enTexto, iso, jugadoresDe, lunesDe, minutosDe, revisar, suma } from '../reglas';
+import { semanaDe } from '../partidos';
 import { crearSesion } from './Hoy';
 import { PedirTarea } from './Motores';
 
@@ -18,7 +19,7 @@ export function Entrenar({ fecha }: { fecha?: string }) {
 function VerSesion({ fecha }: { fecha?: string }) {
   const e = useEstado((x) => x), hoy = iso(new Date());
   const l = lunesDe(new Date()), sig = new Date(l); sig.setDate(l.getDate() + 7);
-  const dias = [...semana(e.equipo, l), ...semana(e.equipo, sig)].filter((d) => d.tipo === 'entreno' && d.fecha >= hoy).slice(0, 5);
+  const dias = [...semanaDe(e, l), ...semanaDe(e, sig)].filter((d) => d.tipo === 'entreno' && d.fecha >= hoy).slice(0, 5);
   const [f, pon] = useState(fecha ?? dias[0]?.fecha ?? hoy);
   const s = e.sesiones.find((x) => x.fecha === f), ts = todas(e), edad = edadDe(e.equipo.categoria);
   const lista = dias.some((d) => d.fecha === f) ? dias : [{ fecha: f }, ...dias];

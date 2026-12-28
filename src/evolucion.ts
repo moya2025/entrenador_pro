@@ -1,6 +1,7 @@
 // Cómo evoluciona la aplicación: alguien propone, tú decides y todo se puede deshacer.
 import { TAREAS_BASE } from './contenido/tareasBase';
 import { MOMENTOS, edadDe, nuevoId, type Ajustes, type Cambio, type Equipo, type Estado, type Inversa, type Momento, type Pin, type Propuesta, type Tarea } from './modelo';
+import { minutosDe as minutosDePartido } from './partidos';
 import { DIAS, iso, m2PorJugador, media, minutosDe, suma } from './reglas';
 
 /** Tus tareas primero. Una versión tuya de una tarea del banco sustituye a la original. */
@@ -129,6 +130,12 @@ export function analizar(e: Estado): Idea[] {
     const sin = e.jugadores.filter((j) => at.every((s) => !s.faltan.includes(j.id) && !s.atencion![j.id]) && !e.ajustes.mirar.includes(j.id)).slice(0, 4);
     if (sin.length) r.push({ clave: `mirar-${sin.map((j) => j.dorsal).join('-')}`, titulo: `Fijarte en ${sin.map((j) => j.nombre || j.dorsal).join(', ')}`, porque: 'Vinieron y no te dirigiste a ellos ninguna vez. Suele pasar con los que no dan problemas.', pruebas: [`Sin una palabra tuya registrada en las últimas ${at.length} sesiones.`], cambio: { tipo: 'ajustes', datos: { mirar: sin.map((j) => j.id) } } });
   }
+  // 8. Goles que se repiten.
+  const jug = e.partidos.filter((p) => p.estado === 'acabado').sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-3), enc = new Map<Momento, number>(); for (const p of jug) for (const ev of p.eventos) if (ev.tipo === 'golrival' && ev.como) enc.set(ev.como, (enc.get(ev.como) ?? 0) + 1);
+  const [mo, ng] = [...enc].sort((a, b) => b[1] - a[1])[0] ?? [], d8 = e.equipo.dias.filter((x) => x !== e.equipo.diaPartido && !e.equipo.focos?.[x]?.length).at(-1);
+  if (mo && ng! >= 3 && d8 !== undefined) r.push({ clave: `goles-${mo}-${jug.at(-1)!.id}`, titulo: `Trabajar «${MOMENTOS[mo].toLowerCase()}» los ${DIAS[d8].toLowerCase()}`, porque: 'Os marcan una y otra vez de la misma forma.', pruebas: [`${ng} de los ${jug.flatMap((p) => p.eventos).filter((x) => x.tipo === 'golrival').length} goles encajados en los últimos ${jug.length} partidos.`], cambio: { tipo: 'equipo', datos: { focos: { [d8]: [mo, 'org_of'] } } } });
+  // 9. Reparto de minutos.
+  if (jug.length >= 3 && edadDe(e.equipo.categoria) < 18) { const poco = e.jugadores.filter((j) => { const c = jug.filter((p) => p.convocados.includes(j.id)); return c.length >= 2 && c.every((p) => (minutosDePartido(p).seg[j.id] ?? 0) < p.minimo * 60) && !e.ajustes.mirar.includes(j.id); }).slice(0, 4); if (poco.length) r.push({ clave: `minutos-${poco.map((j) => j.dorsal).join('-')}-${jug.at(-1)!.id}`, titulo: `Dar minutos a ${poco.map((j) => j.nombre || j.dorsal).join(', ')}`, porque: 'No han llegado al mínimo que tú marcaste. Te los señalo para el próximo entrenamiento y partido.', pruebas: [`Por debajo del mínimo en todos sus partidos de los últimos ${jug.length}.`], cambio: { tipo: 'ajustes', datos: { mirar: [...new Set([...e.ajustes.mirar, ...poco.map((j) => j.id)])].slice(0, 6) } } }); }
   return r;
 }
 /** Añade las ideas nuevas. Lo ya propuesto o rechazado no vuelve con las mismas pruebas. */
@@ -150,6 +157,7 @@ export function resumen(e: Estado): string {
   const h = e.sesiones.filter((s) => s.hecha).slice(-6), ts = visibles(e), min = (s: Estado['sesiones'][number]) => Math.round(Object.values(s.real ?? {}).reduce((a, b) => a + b, 0) / 60);
   return [`Equipo: ${e.equipo.categoria}, ${e.jugadores.length} jugadores. Entrena: ${e.equipo.dias.map((d) => `${d}=${DIAS[d]}`).join(', ')}. Partido: ${e.equipo.diaPartido}=${DIAS[e.equipo.diaPartido]}. Duración: ${e.equipo.duracion} min. Hora: ${e.equipo.hora}.`,
     `Ajustes: activación ${e.ajustes.activacion} %, partido final ${e.ajustes.partido} %, margen ${e.ajustes.margen} min, aviso al hablar ${e.ajustes.avisoCharla} s, letra ${e.ajustes.texto}.`,
+    ...(Object.values(e.modelo).some((x) => x?.trim()) ? [`Modelo de juego: ${Object.entries(e.modelo).filter(([, x]) => x?.trim()).map(([k, x]) => `${MOMENTOS[k as Momento]}: ${x}`).join(' ; ')}`] : []),
     `Tareas (id | nombre | momento | m² por jugador | minutos): ${ts.slice(0, 30).map((t) => `${t.id} | ${t.titulo} | ${t.momento} | ${m2PorJugador(t)} | ${minutosDe(t)}`).join(' ; ')}`,
     `Últimas sesiones: ${h.map((s) => `${s.fecha}: ${s.bloques.map((b) => `${b.titulo} ${b.minutos}min ${s.valor[b.id] ?? 'sin valorar'}`).join(', ')}${min(s) ? `, real ${min(s)} min` : ''}${Object.keys(s.rpe).length ? `, esfuerzo ${f1(media(Object.values(s.rpe)))}` : ''}${s.habla ? `, entrenador hablando ${Math.round(s.habla / 60)} min` : ''}`).join(' ; ') || 'ninguna todavía'}`].join('\n');
 }

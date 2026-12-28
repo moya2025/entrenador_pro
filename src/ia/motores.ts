@@ -53,12 +53,12 @@ export async function listarModelos(m: Motor, c: MotorConf, soloLocal: boolean):
   const j = await pedir(m, c, soloLocal, '/models');
   return ((j?.data ?? []) as { id: string }[]).map((x) => String(x.id).replace(/^models\//, '')).sort();
 }
-export async function preguntar(m: Motor, c: MotorConf, soloLocal: boolean, sistema: string, texto: string): Promise<string> {
+export async function preguntar(m: Motor, c: MotorConf, soloLocal: boolean, sistema: string, texto: string, imagenes: string[] = []): Promise<string> {
   if (!c.modelo) throw new ErrorIA('Elige un modelo antes de pedir nada.');
   if (m.tipo === 'claude') {
-    const j = await pedir(m, c, soloLocal, '/messages', { model: c.modelo, max_tokens: 4000, system: sistema, messages: [{ role: 'user', content: texto }] });
+    const j = await pedir(m, c, soloLocal, '/messages', { model: c.modelo, max_tokens: 4000, system: sistema, messages: [{ role: 'user', content: imagenes.length ? [...imagenes.map((d) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } })), { type: 'text', text: texto }] : texto }] });
     return (j?.content ?? []).map((b: { text?: string }) => b.text ?? '').join('');
   }
-  const j = await pedir(m, c, soloLocal, '/chat/completions', { model: c.modelo, messages: [{ role: 'system', content: sistema }, { role: 'user', content: texto }] });
+  const j = await pedir(m, c, soloLocal, '/chat/completions', { model: c.modelo, messages: [{ role: 'system', content: sistema }, { role: 'user', content: imagenes.length ? [{ type: 'text', text: texto }, ...imagenes.map((url) => ({ type: 'image_url', image_url: { url } }))] : texto }] });
   return j?.choices?.[0]?.message?.content ?? '';
 }

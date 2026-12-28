@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { leerDato } from '../almacen';
 
 /** Verdadero cuando la aplicación se ve dentro de otra página, donde imprimir, dictar o llamar a la IA está bloqueado. */
 export const enVista = (() => { try { return window.self !== window.top; } catch { return true; } })();
@@ -44,3 +45,20 @@ export function Marca({ ok }: { ok: boolean }) {
   return <svg viewBox="0 0 24 24" width="24" height="24" role="img" aria-label={ok ? 'Correcto' : 'Revisar'}><circle cx="12" cy="12" r="11" fill={ok ? '#0e6b4a' : '#c2410c'} /><path d={ok ? 'M7 12.5l3.4 3.4L17 9' : 'M12 6.5v7M12 17.3v.2'} fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 export const Enlaces = ({ xs }: { xs: { t: string; u: string }[] }) => xs.length ? <p className="nota">Fuente: {xs.map((f, i) => <span key={f.u}>{i ? ' · ' : ''}<a href={f.u} target="_blank" rel="noreferrer">{f.t}</a></span>)}</p> : null;
+
+/** Comparte o descarga un archivo, según lo que permita el dispositivo. */
+export async function guardarArchivo(b: Blob, nombre: string): Promise<boolean> {
+  const f = new File([b], nombre.replace(/[^\p{L}\d ._-]/gu, '').trim() || 'archivo', { type: b.type });
+  // En el ordenador se descarga; en móvil y tablet, el menú de compartir es la única forma cómoda.
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f] }); return true; } catch (x) { if ((x as Error).name === 'AbortError') return false; }
+  const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 8000); return true;
+}
+/** Mantiene la pantalla encendida mientras haga falta. */
+export function usarDespierta(on: boolean) {
+  useEffect(() => { if (!on) return; let w: any, vivo = true; const pide = async () => { try { w = await (navigator as any).wakeLock?.request('screen'); if (!vivo) w?.release(); } catch { /* no disponible */ } }; pide(); const v = () => { if (document.visibilityState === 'visible') pide(); }; document.addEventListener('visibilitychange', v); return () => { vivo = false; w?.release?.(); document.removeEventListener('visibilitychange', v); }; }, [on]);
+}
+/** Imagen guardada en el dispositivo. */
+export function Imagen({ id, alt }: { id: string; alt: string }) {
+  const [u, pon] = useState(''); useEffect(() => { let v = '', vivo = true; leerDato<Blob>('imagenes', id).then((b) => { if (b && vivo) { v = URL.createObjectURL(b); pon(v); } else if (vivo) pon('no'); }).catch(() => pon('no')); return () => { vivo = false; if (v) URL.revokeObjectURL(v); }; }, [id]);
+  return u === 'no' ? <p className="nota caja">Esta imagen está en otro dispositivo.</p> : u ? <img src={u} alt={alt} style={{ width: '100%', borderRadius: 10, display: 'block' }} /> : <div className="caja" style={{ aspectRatio: '16/9' }} />;
+}

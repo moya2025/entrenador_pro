@@ -73,7 +73,7 @@ export const CINCO_C = ['Compromiso', 'Comunicación', 'Concentración', 'Contro
 export interface Observacion { id: string; fecha: string; c: string; nivel: number; texto: string }
 export interface Jugador {
   id: string; dorsal: number; nombre: string; puesto: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
-  imagen: boolean; objetivo: string; familia: { nombre: string; email: string; tel: string }; notas: Observacion[];
+  imagen: boolean; imagenHasta?: string; informe?: { bien: string; mejora: string; casa: string }; objetivo: string; familia: { nombre: string; email: string; tel: string }; notas: Observacion[];
 }
 
 export interface Equipo {
@@ -83,6 +83,25 @@ export interface Equipo {
   focos?: Record<number, Momento[]>;
 }
 
+// --- Partidos
+export type TipoEv = 'gol' | 'golrival' | 'propia' | 'amarilla' | 'roja' | 'cambio' | 'nota';
+/** seg cuenta desde el inicio de su parte. En un gol, jug2 da el pase; en un cambio, jug sale y jug2 entra. */
+export interface EventoP { id: string; parte: number; seg: number; tipo: TipoEv; jug?: string; jug2?: string; texto?: string; como?: Momento }
+export interface Partido {
+  id: string; fecha: string; hora: string; rival: string; casa: boolean; tipo: 'liga' | 'copa' | 'amistoso' | 'torneo'; lugar: string; cesped: string; clima: string; equipacion: string;
+  partes: number; minutos: number; minimo: number; sistema: string; convocados: string[]; motivos: Record<string, string>; once: Record<string, string>; capitan: string; arbitro: string;
+  eventos: EventoP[]; parte: number; estado: 'previo' | 'juego' | 'pausa' | 'acabado'; ini: number | null; acum: number; duraciones: number[]; plan: string; charla: string; notas: string; prioridades: string[]; jugadas: string[];
+}
+// --- Curso
+export interface HoraC { id: string; fecha: string; parte: string; horas: number; que: string; aprendi: string; sesionId?: string }
+export interface PiezaC { id: string; t: string; meta: number; vence: string; hecha: boolean; nota: string; tareas: string[]; imagenes: string[] }
+export interface Curso { empezado: boolean; nombre: string; federacion: string; tutor: string; inicio: string; fin: string; partes: { id: string; t: string; meta: number }[]; registro: HoraC[]; piezas: PiezaC[]; plazos: { id: string; t: string; fecha: string; hecho: boolean }[]; examen: Record<string, { bien: number; mal: number }> }
+// --- Vídeo. El archivo se queda en el dispositivo; aquí solo viven las marcas.
+export interface Etiqueta { id: string; t: string; signo: 'bien' | 'mal' | 'neutro'; fase: Momento }
+export interface MarcaV { id: string; ini: number; fin: number; tag: string; nota: string; jug?: string; zona?: Punto; origen: 'tu' | 'ia'; ok: boolean; seguridad?: number }
+export interface VideoP { id: string; t: string; fecha: string; de: 'propio' | 'rival' | 'entreno'; partidoId?: string; archivo: string; desfase: number; marcas: MarcaV[]; imagenes: string[]; hace: string; sufre: string; haremos: string }
+export interface Enviado { id: string; fecha: string; asunto: string; n: number }
+
 export interface Campo { sesionId: string; bloque: number; fin: number | null; resto: number; total?: number; habla?: number | null }
 export interface MotorConf { url: string; clave: string; modelo: string }
 export interface Estado {
@@ -91,6 +110,7 @@ export interface Estado {
   campo: Campo | null; ia: { soloLocal: boolean; activo: string; motores: Record<string, MotorConf> }; copia: string | null;
   jugadas: Jugada[]; ocultas: string[]; ajustes: Ajustes; saberes: Saber[]; apagadas: string[]; propuestas: Propuesta[]; mejoras: Mejora[];
   gobierno: Gobierno; charla: Turno[]; escenarios: Record<string, { plan: string; jugada: string }>;
+  partidos: Partido[]; curso: Curso; videos: VideoP[]; etiquetas: Etiqueta[]; modelo: Partial<Record<Momento, string>>; enviados: Enviado[]; avisosOff: string[];
 }
 
 let cuenta = 0;
@@ -100,6 +120,11 @@ export const nuevoId = () => Date.now().toString(36) + (cuenta++).toString(36) +
 export const jugadorNuevo = (dorsal: number): Jugador => ({ id: nuevoId(), dorsal, nombre: '', puesto: 'Interior', pie: 'derecho', estado: 'disponible', imagen: false, objetivo: '', familia: { nombre: '', email: '', tel: '' }, notas: [] });
 export const tareaNueva = (): Tarea => ({ id: nuevoId(), titulo: 'Tarea sin nombre', momento: 'org_of', edadMin: 8, objetivo: '', largo: 30, ancho: 20, series: 3, minutos: 4, pausa: 1, rpe: 6, material: 'Conos, petos y balones', reglas: '', conBalon: '', sinBalon: '', masFacil: '', masDificil: '', fichas: [], acciones: [], origen: 'propia' });
 
+export const cursoVacio = (): Curso => ({ empezado: false, nombre: '', federacion: '', tutor: '', inicio: '', fin: '', partes: [], registro: [], piezas: [], plazos: [], examen: {} });
+const E = (id: string, t: string, signo: Etiqueta['signo'], fase: Momento): Etiqueta => ({ id, t, signo, fase });
+export const ETIQUETAS: Etiqueta[] = [E('sal-ok', 'Salida limpia', 'bien', 'org_of'), E('sal-mal', 'Pérdida en salida', 'mal', 'org_of'), E('prog', 'Superamos línea', 'bien', 'org_of'), E('area', 'Llegada al área', 'bien', 'finalizacion'), E('ocas', 'Ocasión', 'bien', 'finalizacion'),
+  E('robo', 'Robo arriba', 'bien', 'org_def'), E('superan', 'Nos superan', 'mal', 'org_def'), E('contra', 'Contraataque', 'bien', 'tr_of'), E('tras-ok', 'Recuperamos rápido', 'bien', 'tr_def'), E('tras-mal', 'Tarde al perder', 'mal', 'tr_def'), E('abp-f', 'Balón parado a favor', 'neutro', 'abp'), E('abp-c', 'Balón parado en contra', 'neutro', 'abp')];
+
 export const estadoInicial = (): Estado => ({
   version: 1, listo: false, ejemplo: false,
   equipo: { nombre: 'Mi equipo', club: '', entrenador: '', categoria: 'cadete', dias: [1, 3, 4], hora: '19:00', duracion: 75, diaPartido: 6, rival: '', licencia: 'C' },
@@ -107,4 +132,5 @@ export const estadoInicial = (): Estado => ({
   ia: { soloLocal: true, activo: '', motores: {} }, copia: null,
   jugadas: [], ocultas: [], ajustes: { activacion: 18, partido: 27, margen: 0, avisoCharla: 0, texto: 'normal', mirar: [] }, saberes: [], apagadas: [], propuestas: [], mejoras: [],
   gobierno: { propietario: { id: 'propietario', nombre: '', pin: null }, delegados: [], solo: false }, charla: [], escenarios: {},
+  partidos: [], curso: cursoVacio(), videos: [], etiquetas: ETIQUETAS.map((x) => ({ ...x })), modelo: {}, enviados: [], avisosOff: [],
 });
