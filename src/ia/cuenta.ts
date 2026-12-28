@@ -12,5 +12,5 @@ const ERR: Record<string, string> = { not_granted: 'No has dado permiso para usa
 const aBlob = (d: string) => { const [h, b] = d.split(','), s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type: h.match(/:(.*?);/)?.[1] ?? 'image/jpeg' }); };
 export async function preguntarCuenta(sistema: string, texto: string, imagenes: string[] = [], alEscribir?: (t: string) => void, signal?: AbortSignal): Promise<string> {
   if (!fn) throw new Error('Claude no está disponible en esta página.');
-  try { return (await fn([{ role: 'user', content: sistema }, { role: 'user', content: texto }], { cache: false, signal, ...(alEscribir ? { onText: (x: { text: string }) => alEscribir(x.text) } : {}), ...(imagenes.length ? { images: imagenes.map(aBlob) } : {}) })).text; } catch (x: any) { throw new Error(ERR[x?.code] ?? 'Claude no ha podido responder. Prueba otra vez.'); }
+  try { return (await fn([{ role: 'user', content: sistema }, { role: 'user', content: texto }], { cache: false, ...(signal ? { signal } : {}), ...(alEscribir ? { onText: (x: { text: string }) => alEscribir(x.text) } : {}), ...(imagenes.length ? { images: imagenes.map(aBlob) } : {}) })).text; } catch (x: any) { throw new Error(ERR[x?.code] ?? 'Claude no ha podido responder. Prueba otra vez.'); }
 }
