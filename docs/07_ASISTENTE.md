@@ -26,6 +26,8 @@
 | Un momento del juego con cero minutos | Un día para trabajarlo |
 | Hablas el 20 % de la sesión o más | Un aviso a los 45 segundos |
 | Hay jugadores a los que no te diriges | Señalarlos el próximo día |
+| Se repiten los goles recibidos en un momento del juego | Un día para trabajarlo |
+| Un jugador suma pocos minutos | Tenerlo en cuenta en el próximo once |
 
 Los límites son criterios propios de partida, no cifras de un estudio.
 
@@ -44,4 +46,11 @@ Solo una lista cerrada: duración, días, hora, partido, contenido por día, rep
 
 ## Qué recibe un motor de IA
 
-Tu mensaje, los ajustes, la lista de tareas, cifras del grupo y fragmentos de la biblioteca. Nunca la plantilla ni las observaciones de jugadores. Con un motor en la nube, además, los nombres de la plantilla se cambian por dorsales y los mensajes con datos de salud no se envían.
+| Trabajo | Recibe |
+|---|---|
+| Tareas, semana y plan | Categoría, material, días, principios, dorsales, puestos y disponibilidad. Nunca nombres |
+| Una conversación | Puesto, minutos, asistencia, objetivo y tus observaciones, sin nombre |
+| Vídeo | Hasta 12 imágenes por tramo, solo si declaras que tienes permiso y todos los tuyos lo tienen firmado |
+| Asistente | Tu mensaje, ajustes, lista de tareas y fragmentos de la biblioteca |
+
+En la nube, los nombres de la plantilla se cambian por dorsales y un mensaje con datos de salud reconocidos no se envía. El filtro puede fallar con apodos o textos raros: revisa lo que escribes.

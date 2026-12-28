@@ -1,5 +1,5 @@
 // Conexión opcional con la cuenta de Google del entrenador: correo, copia cifrada entre dispositivos y recordatorios.
-import { alCambiar, cambiar, crearCopia, leerCopia, leerDato, ponerDato, ver } from './almacen';
+import { alCambiar, cambiar, crearCopiaTotal, guardarOtros, leerCopia, leerDato, ponerDato, ver } from './almacen';
 import { avisos } from './avisos';
 import type { Estado } from './modelo';
 import { iso } from './reglas';
@@ -38,8 +38,8 @@ export const enviarCorreo = (id: string, para: string[], asunto: string, cuerpo:
 
 const ocupado = (e: Estado) => !!e.campo || e.partidos.some((x) => x.estado === 'juego' || x.estado === 'pausa');
 /** Trae los datos y respeta lo que es de este dispositivo: claves de IA, PIN y sesión en marcha. */
-async function traer(datos: string, rev: number) { const n = leerCopia(await abrir(datos, p.llave!)); trayendo = true; cambiar((e) => ({ ...n, listo: true, ia: e.ia, gobierno: e.gobierno.propietario.pin ? e.gobierno : n.gobierno, campo: e.campo }), true); trayendo = false; await poner({ rev, sucio: false, ultima: new Date().toISOString() }); }
-async function subir(base: number) { const antes = cambios, j = await llamar('guardar', { base, datos: await cifrar(crearCopia(), p.llave!, p.sal) }); await poner({ rev: j.rev, sucio: cambios !== antes, ultima: new Date().toISOString() }); llamar('agenda', { lista: avisos(ver(), iso(new Date()), 21).map((x) => ({ f: x.fecha, h: x.hora ?? '', t: x.t })) }).catch(() => { /* lo intentará la próxima vez */ }); }
+async function traer(datos: string, rev: number) { const t = await abrir(datos, p.llave!), n = leerCopia(t); trayendo = true; cambiar((e) => ({ ...n, listo: true, ia: e.ia, gobierno: e.gobierno.propietario.pin ? e.gobierno : n.gobierno, campo: e.campo }), true); await guardarOtros(t); trayendo = false; await poner({ rev, sucio: false, ultima: new Date().toISOString() }); }
+async function subir(base: number) { const antes = cambios, j = await llamar('guardar', { base, datos: await cifrar(await crearCopiaTotal(), p.llave!, p.sal) }); await poner({ rev: j.rev, sucio: cambios !== antes, ultima: new Date().toISOString() }); llamar('agenda', { lista: avisos(ver(), iso(new Date()), 21).map((x) => ({ f: x.fecha, h: x.hora ?? '', t: x.t })) }).catch(() => { /* lo intentará la próxima vez */ }); }
 
 /** Sube, trae o pregunta. Nunca pisa cambios de otro dispositivo sin tu decisión. */
 export async function sincronizar(elige?: 'este' | 'otro'): Promise<void> {

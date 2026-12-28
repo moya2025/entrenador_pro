@@ -25,9 +25,9 @@
 
 **Lo que esto implica**
 
-- No hay sincronización automática entre tablet y móvil. De momento se hace con la copia.
+- Entre dispositivos hay tres caminos: la copia en archivo, tu cuenta de Google (cifrada con tu frase) o, dentro de Claude, tu espacio privado. Los dos últimos hay que activarlos.
 - Las claves de IA quedan en el dispositivo **sin cifrar**. Conviene usar claves con límite de gasto.
-- El vídeo pesado (fase 6) necesitará un programa en el ordenador, con FFmpeg y Python. Será un complemento, no un requisito.
+- Los clips se graban en el propio navegador y tardan lo que duran. El seguimiento de jugadores necesitaría un programa en el ordenador.
 - Publicarla en App Store y Google Play es posible más adelante con un envoltorio nativo sobre este mismo código.
 
 ## 4.2 Por qué no es «un agente con skills»
@@ -36,7 +36,7 @@ Es un producto con base de datos, pantallas, reglas y pruebas. La IA es una piez
 
 ## 4.3 Contrato con los motores de IA
 
-**Hecho en la versión 0.1:** crear una tarea y mejorar un mensaje, con los pasos 1 a 4 y 6. El reintento automático del paso 5 y el resto de trabajos están pendientes.
+**Hecho en la versión 1.0:** crear, cambiar y redibujar tareas, semana, sesión, plan de partido, charla, conversación, propuestas e informe de vídeo, mensajes y asistente, con los pasos 1 a 4 y 6. Todo pasa por `src/ia/conexion.ts`. El reintento automático del paso 5 sigue pendiente.
 
 La aplicación pide **un trabajo**, no una conversación libre: `crear_tarea`, `cambiar_tarea`, `planificar_semana`, `redactar_correo`, `proponer_jugadas`, `resumir_notas`.
 
@@ -51,7 +51,7 @@ La aplicación pide **un trabajo**, no una conversación libre: `crear_tarea`, `
 |---|---|
 | Compatible con OpenAI | ChatGPT, Ollama, Gemini, Grok, Mistral, DeepSeek, LM Studio, OpenRouter y otros servicios con ese formato |
 | Nativo de Anthropic | Claude. Su capa compatible está pensada sobre todo para pruebas ([comparativa](https://www.requesty.ai/blog/openai-compatible-api.md)) |
-| Nativo de Gemini | Más adelante, para vídeo |
+| Cuenta de Claude | Solo dentro de Claude, sin clave (`src/ia/cuenta.ts`) |
 
 Ollama ofrece esa interfaz compatible ([documentación](https://docs.ollama.com/api/openai-compatibility.md)) y permite imponer un esquema JSON, también con modelos de visión ([documentación](https://docs.ollama.com/capabilities/structured-outputs)). El soporte de esquemas cambia entre proveedores, y por eso el paso 4 es obligatorio.
 

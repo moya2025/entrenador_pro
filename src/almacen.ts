@@ -36,7 +36,7 @@ function guardar() {
 const avisar = () => oyentes.forEach((o) => o());
 
 export async function arrancar() {
-  try { const e = await leer(); if (e) estado = normalizar(e); } catch { fallaGuardado = true; }
+  try { const e = await leer(); if (e) estado = normalizar(e); lista = (await leerDato<EnLista[]>('estado', 'equipos')) ?? []; } catch { fallaGuardado = true; }
   // Pide al navegador que no borre los datos si falta espacio.
   try { navigator.storage?.persist?.().catch(() => {}); } catch { /* no disponible */ }
 }
@@ -54,6 +54,20 @@ export function volverAtras() { const e = deshacer.pop(); if (e) { estado = e; a
 export function useEstado<T>(f: (e: Estado) => T): T {
   return useSyncExternalStore((o) => { oyentes.add(o); return () => oyentes.delete(o); }, () => f(estado));
 }
+
+// --- Varios equipos. Cada uno tiene su plantilla, sesiones y partidos; lo del entrenador va con él.
+export interface EnLista { id: string; nombre: string; categoria: string }
+let lista: EnLista[] = [];
+const ficha = (e: Estado): EnLista => ({ id: e.id, nombre: e.equipo.nombre, categoria: e.equipo.categoria });
+export const otrosEquipos = () => lista.filter((x) => x.id !== estado.id);
+const comun = (e: Estado) => ({ ia: e.ia, gobierno: e.gobierno, curso: e.curso, saberes: e.saberes, apagadas: e.apagadas, frasesPropias: e.frasesPropias, favoritas: e.favoritas, etiquetas: e.etiquetas, tareas: e.tareas, jugadas: e.jugadas, examen: undefined });
+const guardaLista = () => ponerDato('estado', 'equipos', lista);
+export async function abrirEquipo(id: string): Promise<boolean> { const n = await leerDato<Estado>('estado', 'eq:' + id); if (!n) return false; await ponerDato('estado', 'eq:' + estado.id, estado); lista = [...lista.filter((x) => x.id !== estado.id), ficha(estado)]; await guardaLista(); const { examen: _x, ...c } = comun(estado); estado = normalizar({ ...n, ...c }); deshacer.length = 0; avisar(); guardar(); return true; }
+export async function crearEquipo(nombre: string, categoria: Estado['equipo']['categoria']): Promise<void> { await ponerDato('estado', 'eq:' + estado.id, estado); const { examen: _x, ...c } = comun(estado), b = estadoInicial(); lista = [...lista.filter((x) => x.id !== estado.id), ficha(estado)]; estado = { ...b, ...c, listo: true, equipo: { ...b.equipo, nombre, categoria, club: estado.equipo.club, entrenador: estado.equipo.entrenador, escudo: estado.equipo.escudo, uno: estado.equipo.uno, dos: estado.equipo.dos, vestir: estado.equipo.vestir } }; lista.push(ficha(estado)); await guardaLista(); deshacer.length = 0; avisar(); guardar(); }
+export async function borrarEquipo(id: string): Promise<void> { if (id === estado.id) return; await ponerDato('estado', 'eq:' + id, undefined); lista = lista.filter((x) => x.id !== id); await guardaLista(); avisar(); }
+/** Copia de todos los equipos, para sincronizar. */
+export async function crearCopiaTotal(): Promise<string> { const j = JSON.parse(crearCopia()); j.otros = (await Promise.all(otrosEquipos().map((x) => leerDato<Estado>('estado', 'eq:' + x.id)))).filter(Boolean).map((x) => { const { ia: _i, gobierno: _g, ...r } = x!; return r; }); return JSON.stringify(j); }
+export async function guardarOtros(texto: string): Promise<void> { let o: Partial<Estado>[] = []; try { o = JSON.parse(texto).otros ?? []; } catch { return; } if (!Array.isArray(o)) return; for (const x of o) if (x?.id && Array.isArray(x.jugadores)) await ponerDato('estado', 'eq:' + x.id, normalizar(x)); const b = estado; lista = [ficha(b), ...o.filter((x) => x?.id && x.id !== b.id).map((x) => ficha(normalizar(x)))]; await guardaLista(); avisar(); }
 
 // --- Copia de seguridad. Nunca incluye las claves de los motores de IA.
 export function crearCopia(): string {

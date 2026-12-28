@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cambiar, useEstado } from '../almacen';
-import { Copiar, Pestanas, enVista } from '../componentes/ui';
+import { Copiar, Imprimir, Pestanas } from '../componentes/ui';
 import { CINCO_C } from '../modelo';
 import { hoyIso, marcador, minutosDe, temporada } from '../partidos';
 import { enTexto, media } from '../reglas';
@@ -14,9 +14,9 @@ export function Informe({ id }: { id: string }) {
   const t = temporada(e), f = t.filas.find((x) => x.id === id)!, h = e.sesiones.filter((s) => s.hecha), vino = h.filter((s) => !s.faltan.includes(id)).length, rpe = h.map((s) => s.rpe[id]).filter(Boolean), ps = e.partidos.filter((p) => p.estado === 'acabado' && p.convocados.includes(id)).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const at = h.reduce((a, s) => { const x = s.atencion?.[id]; return x ? { b: a.b + x.bien, c: a.c + x.corrige } : a; }, { b: 0, c: 0 }), interno = v === 'interno', nombre = j.nombre || `Dorsal ${j.dorsal}`;
   const texto = [`Informe de ${nombre}, ${e.equipo.nombre}`, '', `Asistencia: ${vino} de ${h.length} entrenamientos.`, t.n ? `Partidos: ${f.citado}, con ${f.min} minutos.` : '', j.objetivo ? `Objetivo acordado: ${j.objetivo}.` : '', '', bien && `Lo que hace bien: ${bien}`, mejora && `En lo que trabajamos: ${mejora}`, casa && `Cómo podéis ayudar: ${casa}`, '', e.equipo.entrenador].filter((x, i, a) => x || (i && a[i - 1])).join('\n');
-  return <><div className="fila entre noimp"><a className="b p" href="#equipo">Volver</a><div className="fila">{!interno && <Copiar t={texto} r="Copiar el texto" />}{!enVista && <button className="b p si" onClick={() => print()}>Imprimir o guardar en PDF</button>}</div></div>
+  return <><div className="fila entre noimp"><a className="b p" href="#informes">Volver</a><div className="fila">{!interno && <Copiar t={texto} r="Copiar el texto" />}<Imprimir c="b p si" nombre={`Informe de ${nombre}`} /></div></div>
     <div style={{ marginTop: 14 }}><Pestanas xs={{ familia: 'Para la familia', interno: 'Solo para ti' }} v={v} pon={pon} /></div>
-    <article className="hoja pila g" style={{ maxWidth: 860 }}><div><h1>{nombre}</h1><p className="suave">{j.puesto}, dorsal {j.dorsal}. {e.equipo.nombre}{e.equipo.club ? `, ${e.equipo.club}` : ''}. {enTexto(hoyIso())}</p></div>
+    <article className="hoja hoja-imp tarj pila g" style={{ maxWidth: 860 }}><div><h1>{nombre}</h1><p className="suave">{j.puesto}, dorsal {j.dorsal}. {e.equipo.nombre}{e.equipo.club ? `, ${e.equipo.club}` : ''}. {enTexto(hoyIso())}</p></div>
       <div className="cifras"><div><strong>{vino} de {h.length}</strong><span>entrenamientos</span></div><div><strong>{f.min}</strong><span>minutos en {f.citado} {f.citado === 1 ? 'partido' : 'partidos'}</span></div>{!!(f.goles + f.pases) && <div><strong>{f.goles} y {f.pases}</strong><span>goles y pases de gol</span></div>}{interno && !!rpe.length && <div><strong>{f1(media(rpe))}</strong><span>esfuerzo medio, de 1 a 10</span></div>}</div>
       {j.objetivo && <div><h2>Objetivo acordado</h2><p>{j.objetivo}</p></div>}
       {interno ? <><p className="caja amar"><strong>No lo compartas:</strong> contiene tus observaciones.</p>{!!ps.length && <div><h2>Partido a partido</h2>{ps.map((p) => { const m = Math.round((minutosDe(p).seg[id] ?? 0) / 60), g = marcador(p); return <div key={p.id} className="fila entre" style={{ padding: '5px 0' }}><span>{p.rival || 'Rival'}, {g.gf} - {g.gc}</span><span><span className="barrita"><i style={{ width: `${Math.min(100, m / (p.partes * p.minutos) * 100)}%` }} /></span>{m} min</span></div>; })}</div>}

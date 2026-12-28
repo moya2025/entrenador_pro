@@ -5,10 +5,9 @@ import { DIAS } from '../reglas';
 import { buscar, type Trozo } from '../saber';
 import { jugadaDe, SISTEMAS, type Receta } from '../tactica';
 import { MOMENTOS_FRASE } from '../contenido/frases';
-import { leerTarea } from './trabajos';
+import { comprobarTarea } from './trabajos';
 import { cambiar, ver } from '../almacen';
-import { filtrar } from './filtro';
-import { confDe, esLocal, MOTORES, preguntar } from './motores';
+import { activa, consultar } from './conexion';
 
 export interface Respuesta { t: string; fuentes?: { t: string; u?: string }[]; propuestas: Propuesta[]; deDatos?: boolean }
 const llano = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -78,7 +77,7 @@ ${xs.map((x) => `[${x.t}] ${filtra(x.texto).slice(0, 900)}`).join('\n') || 'Ning
 const punto = (v: unknown): [number, number] | null => (Array.isArray(v) && v.length >= 2 && v.slice(0, 2).every((n) => Number.isFinite(Number(n))) ? [Math.min(100, Math.max(0, Number(v[0]))), Math.min(100, Math.max(0, Number(v[1])))] : null);
 function leerCambio(e: Estado, c: any): Cambio | null {
   if (!c || typeof c !== 'object') return null;
-  if (c.tipo === 'tarea') { try { return { tipo: 'tarea', tarea: leerTarea(JSON.stringify(c.tarea ?? {})) }; } catch { return null; } }
+  if (c.tipo === 'tarea') { try { return { tipo: 'tarea', tarea: comprobarTarea(c.tarea ?? {}) }; } catch { return null; } }
   if (c.tipo === 'jugada') {
     const j = c.jugada ?? {}, pasos = (Array.isArray(j.pasos) ? j.pasos : []).slice(0, 10).map((p: any) => ({ t: String(p?.t ?? '').slice(0, 200), m: Object.fromEntries(Object.entries(p?.m ?? {}).map(([k, v]) => [k, punto(v)]).filter(([, v]) => v)) }));
     if (!String(j.titulo ?? '').trim() || pasos.length < 2) return null;
@@ -101,10 +100,9 @@ export function leerRespuesta(e: Estado, bruto: string, xs: Trozo[]): Respuesta 
 
 /** Si lo has activado, la IA mira las cifras al cerrar cada sesión y deja propuestas. Nunca aplica nada. */
 export async function pensarSola(): Promise<void> {
-  const e = ver(), m = MOTORES.find((x) => x.id === e.ia.activo), c = m && confDe(m, e.ia.motores[m.id]); if (!e.gobierno.solo || !m || !c?.modelo) return;
-  const nube = !esLocal(c.url); if (nube && e.ia.soloLocal) return;
+  const e = ver(); if (!e.gobierno.solo || !activa(e).listo) return;
   try {
-    const q = 'Mira mis últimas sesiones y propón como máximo dos cambios que ayuden al equipo.', s = sistemaAgente(e, q, (t) => (nube ? filtrar(t, e.jugadores).texto : t)), r = leerRespuesta(e, await preguntar(m, c, e.ia.soloLocal, s.texto, q), s.xs);
+    const q = 'Mira mis últimas sesiones y propón como máximo dos cambios que ayuden al equipo.', s = sistemaAgente(e, q, (t) => t), r = leerRespuesta(e, await consultar(s.texto, q), s.xs);
     // Las mismas ideas no se acumulan sesión tras sesión.
     if (r.propuestas.length) cambiar((x) => ({ ...x, propuestas: [...r.propuestas.filter((p) => !x.propuestas.some((y) => JSON.stringify(y.cambio) === JSON.stringify(p.cambio))), ...x.propuestas].slice(0, 120) }));
   } catch { /* sin conexión: ya mirará la próxima vez */ }

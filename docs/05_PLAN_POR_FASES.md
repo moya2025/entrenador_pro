@@ -15,21 +15,25 @@ Cada fase deja algo que se puede usar en un entrenamiento real. No se empieza la
 
 **Por qué el curso va en la fase 3.** Es tu necesidad con fecha y depende de tareas y sesiones, que quedan hechas en las fases 1 y 2. Si empiezas antes, el registro de prácticas (CU-02) se adelanta a la fase 1.
 
-## Estado a 28-12-2026 (versión 0.2)
-
-Has pedido usarla cuanto antes en el entrenamiento, así que la versión 0.1 junta lo imprescindible de varias fases.
+## Estado a 28-12-2026 (versión 1.0)
 
 | Fase | Estado | Falta |
 |---|---|---|
-| 0. Cimientos | Hecha en su mayor parte | Motor de reserva, coste por petición y prueba con motores reales: hasta ahora solo con respuestas simuladas |
-| 1. Equipo y tareas | En gran parte | Modelo de juego propio, zonas y carga desde Excel. El movimiento por pasos está en Jugadas |
-| 2. Sesión, semana y campo | En gran parte | Notas de voz ligadas al jugador y vista de temporada |
-| 3. Mi curso UEFA C | Solo la guía de licencias | Registro de horas, proyecto y tutor |
-| 4. Partidos y comunicación | Solo mensajes, frases y conversaciones | Calendario, convocatoria, directo, minutos y árbitros |
-| 5. Jugadores | Ficha, observaciones, asistencia y esfuerzo | Informes e histórico |
-| 6. Vídeo y rival | Sin empezar | Todo |
-| 7. Club | Solo delegados que aprueban cambios en el mismo dispositivo | Varios equipos y permisos por persona |
-| Añadido: asistente y jugadas | Hecho | Probarlo con motores de IA reales |
+| 0. Cimientos | Hecha | Motor de reserva y coste por petición |
+| 1. Equipo y tareas | Hecha: modelo, pizarra completa, creador y 186 tareas | Carga desde Excel (se pega como lista) |
+| 2. Sesión, semana y campo | Hecha | Notas de voz guardadas como audio |
+| 3. Mi curso UEFA C | Hecha: horas, prácticas, proyecto, plazos y preguntas | Ajustarla a tu convocatoria cuando la tengas |
+| 4. Partidos y comunicación | Hecha: convocatoria, directo, minutos, árbitros, avisos y correo | Probar el envío con una cuenta de Google real |
+| 5. Jugadores | Hecha: seguimiento, charlas, informes | Comparar temporadas |
+| 6. Vídeo y rival | Etiquetado, clips, dibujos, propuestas de IA, informe y plan | Medir el acierto de la IA. Seguimiento automático de jugadores |
+| 7. Club | Varios equipos en un dispositivo y colores del club | Usuarios, permisos por persona y datos compartidos: exige servidor y contrato de datos |
+
+### Sin probar todavía
+
+- iPad, iPhone y Android físicos, y Safari. Todo se ha recorrido en Chromium con esos tamaños.
+- Motores de IA reales con clave. Las respuestas son simuladas en las pruebas.
+- El código de Google con una cuenta real.
+- Uso con un equipo de verdad y revisión de las tareas por un entrenador titulado.
 
 ## Fase 0 en detalle
 

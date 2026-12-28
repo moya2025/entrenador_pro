@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { cambiar, useEstado, ver } from '../almacen';
 import { CampoTactico } from '../componentes/CampoTactico';
-import { Dictar, enVista, Hoja, Pestanas } from '../componentes/ui';
+import { Dictar, Hoja, Pestanas } from '../componentes/ui';
 import { Pizarra } from '../componentes/Pizarra';
 import { comparar, crearPin, decidir, deshacer, proponerDeDatos, puedePin, vale } from '../evolucion';
 import { filtrar } from '../ia/filtro';
 import { leerRespuesta, responderSinIA, sistemaAgente, type Respuesta } from '../ia/agente';
-import { confDe, esLocal, MOTORES, preguntar } from '../ia/motores';
+import { consultar, usarIA } from '../ia/conexion';
 import { nuevoId, type Decide, type Propuesta, type Turno } from '../modelo';
 
 const avisa = (t: string) => dispatchEvent(new CustomEvent('aviso', { detail: t }));
@@ -47,15 +47,14 @@ export function Tarjeta({ p, corta }: { p: Propuesta; corta?: boolean }) {
 
 function Charla() {
   const e = useEstado((x) => x), [t, pon] = useState(''), [esp, espera] = useState(false), fin = useRef<HTMLDivElement>(null);
-  const m = MOTORES.find((x) => x.id === e.ia.activo), c = m && confDe(m, e.ia.motores[m.id]), nube = !!c && !esLocal(c.url), hay = !!m && !!c?.modelo && !(e.ia.soloLocal && nube) && !enVista;
-  const f = hay && nube ? filtrar(t, e.jugadores) : { texto: t, salud: [] as string[], cambios: 0 }, turnos = e.charla.slice(-30);
+  const { listo: hay, nube, nombre, prepara } = usarIA(), f = hay ? prepara(t) : { texto: t, salud: [] as string[], cambios: 0 }, turnos = e.charla.slice(-30);
   useEffect(() => { fin.current?.scrollIntoView({ block: 'nearest' }); }, [e.charla.length, esp]);
   const manda = async (q: string) => {
     if (!q.trim() || esp || f.salud.length) return; pon(''); const yo: Turno = { id: nuevoId(), de: 'yo', t: q.trim() }; const previos = ver().charla.slice(-6); cambiar((x) => ({ ...x, charla: [...x.charla, yo].slice(-60) }));
     let r: Respuesta;
     const orden = responderSinIA(ver(), q);
-    if (!hay || !m || !c || orden.propuestas.length) r = orden;
-    else { espera(true); try { const lim = (x: string) => (nube ? filtrar(x, ver().jugadores).texto : x), s = sistemaAgente(ver(), q, lim); r = leerRespuesta(ver(), await preguntar(m, c, ver().ia.soloLocal, s.texto, [...previos.filter((x) => !nube || !filtrar(x.t, ver().jugadores).salud.length).map((x) => `${x.de === 'yo' ? 'Entrenador' : 'Asistente'}: ${lim(x.t).slice(0, 600)}`), `Entrenador: ${lim(q)}`].join('\n')), s.xs); } catch (x) { r = { ...orden, t: `${(x as Error).message}\n\nMientras tanto, esto es lo que tengo en la biblioteca:\n\n${orden.t}` }; } espera(false); }
+    if (!hay || orden.propuestas.length) r = orden;
+    else { espera(true); try { const s = sistemaAgente(ver(), q, (x) => x); r = leerRespuesta(ver(), await consultar(s.texto, [...previos.filter((x) => !nube || !filtrar(x.t, ver().jugadores).salud.length).map((x) => `${x.de === 'yo' ? 'Entrenador' : 'Asistente'}: ${x.t.slice(0, 600)}`), `Entrenador: ${q}`].join('\n')), s.xs); } catch (x) { r = { ...orden, t: `${(x as Error).message}\n\nMientras tanto, esto es lo que tengo en la biblioteca:\n\n${orden.t}` }; } espera(false); }
     cambiar((x) => ({ ...x, propuestas: [...r.propuestas, ...x.propuestas].slice(0, 120), charla: [...x.charla, { id: nuevoId(), de: 'agente' as const, t: r.t, fuentes: r.fuentes, propuestas: r.propuestas.map((p) => p.id) }].slice(-60) }));
   };
   return <div className="cols"><section className="pila">
@@ -65,7 +64,7 @@ function Charla() {
     <form className="pila" onSubmit={(x) => { x.preventDefault(); manda(t); }}><label className="c">Tu mensaje<textarea value={t} style={{ minHeight: 70 }} onChange={(x) => pon(x.target.value)} onKeyDown={(x) => { if (x.key === 'Enter' && !x.shiftKey && !x.nativeEvent.isComposing) { x.preventDefault(); manda(t); } }} /></label>
       {hay && nube && f.cambios > 0 && <p className="nota">Se enviará así: «{f.texto}»</p>}{!!f.salud.length && <p style={{ color: 'var(--rojo)', fontWeight: 600 }}>No lo envío: hay datos de salud ({f.salud.join(', ')}). Escribe solo lo que puede hacer.</p>}
       <div className="fila"><button className="b si" disabled={!t.trim() || esp || !!f.salud.length}>Enviar</button><Dictar alOir={(x) => pon((a) => (a ? a + ' ' : '') + x)} />{!!turnos.length && <button type="button" className="b" onClick={() => cambiar((x) => ({ ...x, charla: [] }), true)}>Vaciar</button>}</div></form></section>
-    <aside className="pila"><div className="caja osc pila"><h2>{hay ? `Conectado a ${m!.t}` : 'Funciona sin IA'}</h2><p>{hay ? (nube ? 'Recibe tu mensaje, los ajustes, las tareas y las cifras del grupo. Nunca los nombres ni las notas de los jugadores.' : 'Todo se queda en tu red.') : 'Entiendo órdenes sencillas y busco en la biblioteca. Con un motor de IA, además converso, creo jugadas y razono las propuestas.'}</p><div><a className="b p" href="#motores">Elegir IA</a></div></div>
+    <aside className="pila"><div className="caja osc pila"><h2>{hay ? `Conectado: ${nombre}` : 'Funciona sin IA'}</h2><p>{hay ? (nube ? 'Recibe tu mensaje, los ajustes, las tareas y las cifras del grupo. Nunca los nombres ni las notas de los jugadores.' : 'Todo se queda en tu red.') : 'Entiendo órdenes sencillas y busco en la biblioteca. Con un motor de IA, además converso, creo jugadas y razono las propuestas.'}</p><div><a className="b p" href="#motores">Elegir IA</a></div></div>
       {hay && <label className="fila caja" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}><input type="checkbox" checked={e.gobierno.solo} onChange={(x) => cambiar((y) => ({ ...y, gobierno: { ...y.gobierno, solo: x.target.checked } }))} /><span><strong>Que piense por su cuenta.</strong> Al cerrar cada sesión mira las cifras y te deja propuestas.{nube ? ' Cada vez consume saldo de tu clave.' : ''}</span></label>}
       <div><h3>Puedes decirme</h3><ul><li>«Pon las sesiones de 80 minutos»</li><li>«Apunta: en nuestro club el lateral sube solo si el extremo cierra»</li><li>«Quiero que la aplicación tenga…» y lo guardo para programarlo</li></ul></div><a href="#biblioteca-fuentes">De dónde aprende</a></aside></div>;
 }

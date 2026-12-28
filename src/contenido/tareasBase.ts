@@ -1,4 +1,5 @@
 // Banco inicial de tareas. Diseñadas para esta aplicación a partir de formatos habituales del fútbol formativo.
+import { BANCO } from './banco';
 import type { AccionP, FichaP, Tarea, TipoAccion, TipoFicha } from '../modelo';
 
 const LETRA: Record<string, TipoFicha> = { A: 'propio', R: 'rival', P: 'portero', C: 'comodin', B: 'balon', K: 'cono', G: 'porteria' };
@@ -58,4 +59,5 @@ const T: Dato[] = [
     f: 'A1@25,50 A2@42,22 A3@42,78 A4@58,50 R1@75,50 R2@62,24 R3@62,76 R4@46,50 G@2,20 G@2,80 G@98,20 G@98,80', a: 'c25,50>38,60' },
 ];
 
-export const TAREAS_BASE: Tarea[] = T.map(({ f, a, ...t }) => ({ ...t, fichas: fichas(f), acciones: acciones(a), origen: 'base' }));
+const CONT: Record<string, string[]> = { 'b-rondo': ['progresar', 'apoyos', 'cinco'], 'b-salida': ['progresar', 'apoyos', 'amplitud'], 'b-tercer': ['tercer', 'progresar', 'apoyos'], 'b-perdida': ['cinco', 'frenar', 'conservar'], 'b-1c1': ['uno', 'orientar'], 'b-bascula': ['bascular', 'juntos', 'coberturas'], 'b-contra': ['contra', 'abrirse', 'seguro'], 'b-final': ['profundidad', 'desmarques', 'contra'], 'b-abp': ['papeles', 'rechace', 'cobertura-abp'], 'b-partido': ['progresar', 'amplitud', 'cinco'], 'b-peque': ['orientacion', 'amplitud', 'replegar'] };
+export const TAREAS_BASE: Tarea[] = [...T.map(({ f, a, ...t }): Tarea => ({ ...t, fichas: fichas(f), acciones: acciones(a), origen: 'base', familia: 'Destacadas', estrategia: ({ activacion: 'Juego de calentamiento', partido: 'Partido condicionado', abp: 'Balón parado', finalizacion: 'Oleadas' } as Record<string, string>)[t.momento] ?? 'Ataque contra defensa', situacion: 'Grupal', normas: [], errores: [], contenidos: CONT[t.id] ?? [] })), ...BANCO];

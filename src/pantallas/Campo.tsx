@@ -30,7 +30,7 @@ export function Campo() {
   // Mantiene la pantalla encendida mientras corre el reloj.
   useEffect(() => { if (!fin) return; let w: any, vivo = true; const pide = async () => { try { w = await (navigator as any).wakeLock?.request('screen'); if (!vivo) w?.release(); } catch { /* no disponible */ } }; pide(); const vuelve = () => { if (document.visibilityState === 'visible') { tic(Date.now()); pide(); } }; document.addEventListener('visibilitychange', vuelve); return () => { vivo = false; w?.release?.(); document.removeEventListener('visibilitychange', vuelve); }; }, [fin]);
 
-  if (!c || !s) return <main className="pila"><h1>No hay ninguna sesión en marcha</h1><div><a className="b si" href="#hoy">Ir a hoy</a></div></main>;
+  if (!c || !s) return <main className="pila"><h1>No hay ninguna sesión en marcha</h1><div><a className="b si" href="#inicio">Volver al inicio</a></div></main>;
   const b = s.bloques[c.bloque], t = todas(e).find((x) => x.id === b.tareaId);
   const ses = (f: (x: Sesion) => Sesion) => cambiar((x) => ({ ...x, sesiones: x.sesiones.map((y) => y.id === s.id ? f(y) : y) }));
   const cam = (n: Partial<TCampo>) => cambiar((x) => ({ ...x, campo: x.campo && { ...x.campo, ...n } }));
@@ -44,7 +44,7 @@ export function Campo() {
   const ult = c.bloque === s.bloques.length - 1;
   return <div className="campo">
     <div className="arriba"><div style={{ maxWidth: 1200, margin: '0 auto' }}>
-      <div className="fila entre"><span>Bloque {c.bloque + 1} de {s.bloques.length}</span><a href="#hoy" style={{ color: '#fff', minHeight: 44, display: 'flex', alignItems: 'center' }}>Salir</a></div>
+      <div className="fila entre"><span>Bloque {c.bloque + 1} de {s.bloques.length}</span><a href="#inicio" style={{ color: '#fff', minHeight: 44, display: 'flex', alignItems: 'center' }}>Salir</a></div>
       <h1 style={{ fontSize: 'clamp(23px,4vw,34px)' }}>{b.titulo}</h1>
       <div className="fila entre" style={{ gap: '12px 40px', marginTop: 8 }}>
         <div role="timer" className={'reloj' + (resto === 0 ? ' fin' : '')}>{reloj(resto)}</div>

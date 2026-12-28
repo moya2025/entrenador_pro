@@ -15,9 +15,13 @@ export const MOMENTOS = {
 } as const;
 export type Momento = keyof typeof MOMENTOS;
 
-export type TipoFicha = 'propio' | 'rival' | 'portero' | 'comodin' | 'balon' | 'cono' | 'porteria';
-export type TipoAccion = 'pase' | 'conduccion' | 'desmarque' | 'tiro';
-export interface FichaP { id: string; e: TipoFicha; n: string; x: number; y: number }
+export type TipoFicha = 'propio' | 'rival' | 'portero' | 'comodin' | 'balon' | 'cono' | 'porteria' | 'chino' | 'pica' | 'mini' | 'valla' | 'escalera';
+export type TipoAccion = 'pase' | 'conduccion' | 'desmarque' | 'tiro' | 'presion';
+/** Dibujo libre sobre la pizarra, en porcentaje del campo. */
+export interface TrazoP { id: string; tipo: 'zona' | 'circulo' | 'lapiz' | 'texto'; pts: number[]; t?: string; color: string; discontinua?: boolean }
+export const CAMPOS = { libre: 'Espacio a medida', f11: 'Campo de F11', medio: 'Medio campo de F11', area: 'Área y frontal', f8: 'Campo de F8', sala: 'Pista de sala' } as const;
+export type TipoCampo = keyof typeof CAMPOS;
+export interface FichaP { id: string; e: TipoFicha; n: string; x: number; y: number; color?: string; giro?: number }
 export interface AccionP { id: string; tipo: TipoAccion; x1: number; y1: number; x2: number; y2: number }
 
 export interface Tarea {
@@ -25,7 +29,10 @@ export interface Tarea {
   largo: number; ancho: number; series: number; minutos: number; pausa: number; rpe: number;
   material: string; reglas: string; conBalon: string; sinBalon: string; masFacil: string; masDificil: string;
   fichas: FichaP[]; acciones: AccionP[]; origen: 'base' | 'propia' | 'ia';
+  campo?: TipoCampo; trazos?: TrazoP[]; estrategia?: string; situacion?: string; normas?: string[]; errores?: string[]; contenidos?: string[]; portero?: boolean; familia?: string; petos?: { color: string; t: string; quien: string }[];
 }
+export const ESTRATEGIAS = ['Juego de calentamiento', 'Rondo', 'Posesión', 'Juego de posición', 'Oleadas', 'Duelos', 'Partido condicionado', 'Partido reducido', 'Ataque contra defensa', 'Balón parado', 'Técnica', 'Porteros', 'Físico con balón'];
+export const SITUACIONES = ['Individual', 'Grupal', 'Sectorial', 'Intersectorial', 'Colectiva'];
 
 export type Valor = 'bien' | 'medias' | 'mal';
 export interface Bloque { id: string; titulo: string; minutos: number; tareaId?: string; detalle?: string }
@@ -71,8 +78,10 @@ export type EstadoJugador = keyof typeof ESTADOS;
 export const PUESTOS = ['Portero', 'Lateral derecho', 'Central', 'Lateral izquierdo', 'Pivote', 'Interior', 'Mediapunta', 'Extremo derecho', 'Extremo izquierdo', 'Delantero'];
 export const CINCO_C = ['Compromiso', 'Comunicación', 'Concentración', 'Control', 'Confianza'] as const;
 export interface Observacion { id: string; fecha: string; c: string; nivel: number; texto: string }
+/** Una conversación con el jugador o con su familia: qué se habló, qué se acordó y cuándo se revisa. */
+export interface Conversacion { id: string; fecha: string; con: 'jugador' | 'familia'; tema: string; dicho: string; acuerdo: string; revisar: string; hecho: boolean }
 export interface Jugador {
-  id: string; dorsal: number; nombre: string; puesto: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
+  id: string; dorsal: number; nombre: string; puesto: string; puesto2?: string; charlas?: Conversacion[]; funciona?: string; evita?: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
   imagen: boolean; imagenHasta?: string; informe?: { bien: string; mejora: string; casa: string }; objetivo: string; familia: { nombre: string; email: string; tel: string }; notas: Observacion[];
 }
 
@@ -81,6 +90,7 @@ export interface Equipo {
   diaPartido: number; rival: string; licencia: 'C' | 'B' | 'A' | 'Pro';
   /** Contenido elegido para un día concreto. Si falta, lo decide la semana. */
   focos?: Record<number, Momento[]>;
+  modalidad?: 'F11' | 'F8' | 'F7' | 'Sala'; genero?: 'jugadores' | 'jugadoras'; competicion?: string; sistema?: string; vienen?: number; porteros?: number; espacio?: string; material?: string; escudo?: string; uno?: string; dos?: string; vestir?: boolean;
 }
 
 // --- Partidos
@@ -99,7 +109,12 @@ export interface Curso { empezado: boolean; nombre: string; federacion: string; 
 // --- Vídeo. El archivo se queda en el dispositivo; aquí solo viven las marcas.
 export interface Etiqueta { id: string; t: string; signo: 'bien' | 'mal' | 'neutro'; fase: Momento }
 export interface MarcaV { id: string; ini: number; fin: number; tag: string; nota: string; jug?: string; zona?: Punto; origen: 'tu' | 'ia'; ok: boolean; seguridad?: number }
-export interface VideoP { id: string; t: string; fecha: string; de: 'propio' | 'rival' | 'entreno'; partidoId?: string; archivo: string; desfase: number; marcas: MarcaV[]; imagenes: string[]; hace: string; sufre: string; haremos: string }
+export interface VideoP { rival?: string; contrario?: string; camiseta?: string; camisetaR?: string; resultado?: string; competicion?: string; color?: string; metodo?: string; resumen?: { t: string; hace: string; sufre: string; haria: string }[]; id: string; t: string; fecha: string; de: 'propio' | 'rival' | 'entreno'; partidoId?: string; archivo: string; desfase: number; marcas: MarcaV[]; imagenes: string[]; hace: string; sufre: string; haremos: string }
+// --- Plan de partido, semana y creador
+export interface Plan { id: string; fecha: string; titulo: string; partidoId?: string; rivalId?: string; propioId?: string; contexto: string; propio: number; sistema: string; sistemaR: string; objetivos: string[]; con: string[]; sin: string[]; danar: string[]; neutralizar: string[]; abp: string[]; planB: string[]; claves: string[]; charla: string[]; origen: 'ia' | 'base' }
+export interface DiaPlan { objetivo: string; contenidos: string[]; rpe: number; porque: string }
+export interface SemanaPlan { lunes: string; propio: number; prioridades: { t: string; porque: string; de: 'propio' | 'rival' }[]; dias: Record<string, DiaPlan> }
+export interface Creador { turnos: { id: string; de: 'yo' | 'agente'; t: string }[]; tareas: Tarea[] }
 export interface Enviado { id: string; fecha: string; asunto: string; n: number }
 
 export interface Campo { sesionId: string; bloque: number; fin: number | null; resto: number; total?: number; habla?: number | null }
@@ -111,6 +126,7 @@ export interface Estado {
   jugadas: Jugada[]; ocultas: string[]; ajustes: Ajustes; saberes: Saber[]; apagadas: string[]; propuestas: Propuesta[]; mejoras: Mejora[];
   gobierno: Gobierno; charla: Turno[]; escenarios: Record<string, { plan: string; jugada: string }>;
   partidos: Partido[]; curso: Curso; videos: VideoP[]; etiquetas: Etiqueta[]; modelo: Partial<Record<Momento, string>>; enviados: Enviado[]; avisosOff: string[];
+  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador;
 }
 
 let cuenta = 0;
@@ -133,4 +149,5 @@ export const estadoInicial = (): Estado => ({
   jugadas: [], ocultas: [], ajustes: { activacion: 18, partido: 27, margen: 0, avisoCharla: 0, texto: 'normal', mirar: [] }, saberes: [], apagadas: [], propuestas: [], mejoras: [],
   gobierno: { propietario: { id: 'propietario', nombre: '', pin: null }, delegados: [], solo: false }, charla: [], escenarios: {},
   partidos: [], curso: cursoVacio(), videos: [], etiquetas: ETIQUETAS.map((x) => ({ ...x })), modelo: {}, enviados: [], avisosOff: [],
+  id: nuevoId(), principios: [], planes: [], semanas: [], creador: { turnos: [], tareas: [] },
 });

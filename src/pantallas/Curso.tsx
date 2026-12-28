@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cambiar, useEstado, ver } from '../almacen';
-import { Dictar, enVista, guardarArchivo, Hoja, Imagen, Pestanas } from '../componentes/ui';
+import { Dictar, guardarArchivo, Imprimir, Hoja, Imagen, Pestanas } from '../componentes/ui';
 import { Pizarra } from '../componentes/Pizarra';
 import { ABIERTAS, EXAMEN } from '../contenido/examen';
 import { avance, csv, horasDe, horasSesion, pieza, PLANTILLAS, ritmo, sinApuntar, totales } from '../curso';
@@ -66,7 +66,7 @@ function Repaso() {
 
 function Dosier() {
   const e = useEstado((x) => x), c = e.curso, t = totales(c);
-  return <><div className="fila noimp" style={{ marginBottom: 18 }}>{!enVista && <button className="b si" onClick={() => print()}>Imprimir o guardar en PDF</button>}<button className="b" onClick={() => guardarArchivo(new Blob([csv([['Fecha', 'Parte', 'Horas', 'Qué hice', 'Qué aprendí'], ...[...c.registro].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((r) => [r.fecha, c.partes.find((p) => p.id === r.parte)?.t ?? '', h(r.horas), r.que, r.aprendi])])], { type: 'text/csv' }), 'registro-de-practicas.csv').then((x) => x && avisa('Registro guardado'))}>Registro para Excel</button></div>
+  return <><div className="fila noimp" style={{ marginBottom: 18 }}><Imprimir c="b si" nombre="Memoria del curso" /><button className="b" onClick={() => guardarArchivo(new Blob([csv([['Fecha', 'Parte', 'Horas', 'Qué hice', 'Qué aprendí'], ...[...c.registro].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((r) => [r.fecha, c.partes.find((p) => p.id === r.parte)?.t ?? '', h(r.horas), r.que, r.aprendi])])], { type: 'text/csv' }), 'registro-de-practicas.csv').then((x) => x && avisa('Registro guardado'))}>Registro para Excel</button></div>
     <article className="pila g" style={{ maxWidth: 900 }}><div><h2>{c.nombre}</h2><p>{[e.equipo.entrenador, c.federacion, c.tutor && `Tutor: ${c.tutor}`, `Equipo de prácticas: ${e.equipo.nombre}`].filter(Boolean).join('. ')}.</p></div>
       <div className="tabla hoja"><table><thead><tr><th>Parte</th><th>Hechas</th><th>Previstas</th></tr></thead><tbody>{c.partes.map((p) => <tr key={p.id}><th scope="row">{p.t}</th><td>{h(horasDe(c, p.id))}</td><td>{h(p.meta)}</td></tr>)}<tr><th scope="row">Total</th><td><strong>{h(t.hechas)}</strong></td><td><strong>{h(t.meta)}</strong></td></tr></tbody></table></div>
       {c.piezas.filter((p) => p.nota || p.tareas.length || p.imagenes.length).map((p) => <section key={p.id} className="pila"><h2>{p.t}</h2>{p.nota && <p style={{ whiteSpace: 'pre-wrap' }}>{p.nota}</p>}{p.tareas.map((id) => { const x = todas(e).find((y) => y.id === id); return x && <div key={id} className="hoja pila" style={{ gap: 8 }}><h3>{x.titulo}</h3><div style={{ maxWidth: 480 }}><Pizarra t={x} mini /></div><p><strong>Objetivo:</strong> {x.objetivo}</p><p><strong>Reglas:</strong> {x.reglas}</p><p><strong>Con balón:</strong> {x.conBalon} <strong>Sin balón:</strong> {x.sinBalon}</p><p className="suave">{x.largo} × {x.ancho} m. {x.series} × {x.minutos} minutos, con {x.pausa} de pausa. {x.material}.</p></div>; })}<div className="rej">{p.imagenes.map((id, i) => <figure key={id} className="hoja" style={{ margin: 0 }}><Imagen id={id} alt={`Imagen ${i + 1}`} /><figcaption className="nota">Imagen {i + 1}</figcaption></figure>)}</div></section>)}

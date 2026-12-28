@@ -33,7 +33,7 @@ async function pedir(m: Motor, c: MotorConf, soloLocal: boolean, ruta: string, c
   // El cierre va aquí, en la única puerta de salida, y no solo en las pantallas.
   if (soloLocal && !esLocal(c.url)) throw new ErrorIA('Tienes activado «solo local». No se ha enviado nada.');
   if (!c.url) throw new ErrorIA('Falta la dirección del servicio.');
-  const corte = new AbortController(), t = setTimeout(() => corte.abort(), cuerpo ? 180000 : 15000);
+  const corte = new AbortController(), t = setTimeout(() => corte.abort(), cuerpo ? 300000 : 15000);
   try {
     const r = await fetch(c.url.replace(/\/$/, '') + ruta, { method: cuerpo ? 'POST' : 'GET', headers: cabeceras(m, c), body: cuerpo ? JSON.stringify(cuerpo) : undefined, signal: corte.signal, redirect: soloLocal ? 'error' : 'follow' });
     if (r.status === 401 || r.status === 403) throw new ErrorIA(esLocal(c.url) ? 'El motor local rechaza la conexión. En Ollama, permite esta dirección con OLLAMA_ORIGINS.' : 'La clave no es válida o no tiene permiso.');
@@ -56,7 +56,7 @@ export async function listarModelos(m: Motor, c: MotorConf, soloLocal: boolean):
 export async function preguntar(m: Motor, c: MotorConf, soloLocal: boolean, sistema: string, texto: string, imagenes: string[] = []): Promise<string> {
   if (!c.modelo) throw new ErrorIA('Elige un modelo antes de pedir nada.');
   if (m.tipo === 'claude') {
-    const j = await pedir(m, c, soloLocal, '/messages', { model: c.modelo, max_tokens: 4000, system: sistema, messages: [{ role: 'user', content: imagenes.length ? [...imagenes.map((d) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } })), { type: 'text', text: texto }] : texto }] });
+    const j = await pedir(m, c, soloLocal, '/messages', { model: c.modelo, max_tokens: 12000, system: sistema, messages: [{ role: 'user', content: imagenes.length ? [...imagenes.map((d) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } })), { type: 'text', text: texto }] : texto }] });
     return (j?.content ?? []).map((b: { text?: string }) => b.text ?? '').join('');
   }
   const j = await pedir(m, c, soloLocal, '/chat/completions', { model: c.modelo, messages: [{ role: 'system', content: sistema }, { role: 'user', content: imagenes.length ? [{ type: 'text', text: texto }, ...imagenes.map((url) => ({ type: 'image_url', image_url: { url } }))] : texto }] });

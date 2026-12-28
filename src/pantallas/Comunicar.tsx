@@ -1,20 +1,23 @@
 import { useState } from 'react';
 import { cambiar, useEstado } from '../almacen';
-import { Copiar, Hoja, Pestanas } from '../componentes/ui';
+import { Copiar, Dictar, Hoja, Pestanas } from '../componentes/ui';
 import { MEJOR_ASI, MOMENTOS_FRASE, type MomentoFrase } from '../contenido/frases';
 import { DESTINOS, GUIAS, MENSAJES, PEDIR, type Destino } from '../contenido/guias';
 import { conNombre, frasesDe } from '../frasesDia';
-import { nuevoId, type Estado } from '../modelo';
+import { consultar, usarIA } from '../ia/conexion';
+import { sistemaCharla } from '../ia/trabajos';
+import { edadDe, nuevoId, type Estado } from '../modelo';
+import { charlaBase, CUANDO, duraCharla, type Cuando } from '../seguimiento';
 import { DIAS, enTexto, iso } from '../reglas';
 import { proximo, semanaDe } from '../partidos';
 import { enviarCorreo, usarPuente } from '../puente';
 import { MejorarMensaje } from './Motores';
 
-export function Comunicar({ v: ini }: { v?: 'mensajes' }) {
-  const [v, pon] = useState<'frases' | 'guias' | 'pedir' | 'mensajes'>(ini ?? 'frases');
-  return <><h1>{{ frases: 'Qué decir en cada momento', guias: 'Conversaciones difíciles', pedir: 'Qué pedir a cada uno', mensajes: 'Mensajes listos para enviar' }[v]}</h1>
-    <Pestanas xs={{ frases: 'Frases', guias: 'Conversaciones', pedir: 'Qué pedir', mensajes: 'Mensajes' }} v={v} pon={pon} />
-    {v === 'frases' ? <Frases /> : v === 'guias' ? <Guias /> : v === 'pedir' ? <Pedir /> : <Mensajes />}</>;
+export function Comunicar({ v: ini }: { v?: 'mensajes' | 'charlas' }) {
+  const [v, pon] = useState<'charlas' | 'frases' | 'guias' | 'pedir' | 'mensajes'>(ini ?? 'frases');
+  return <><h1>{{ charlas: 'Charlas al equipo', frases: 'Qué decir en cada momento', guias: 'Conversaciones difíciles', pedir: 'Qué pedir a cada uno', mensajes: 'Mensajes listos para enviar' }[v]}</h1>
+    <Pestanas xs={{ frases: 'Frases', charlas: 'Charlas', guias: 'Conversaciones', pedir: 'Qué pedir', mensajes: 'Mensajes' }} v={v} pon={pon} />
+    {v === 'charlas' ? <Charlas /> : v === 'frases' ? <Frases /> : v === 'guias' ? <Guias /> : v === 'pedir' ? <Pedir /> : <Mensajes />}</>;
 }
 
 function Frases() {
@@ -57,4 +60,13 @@ function Mensajes() {
     <div className="fila">{puede && <button className="b si" onClick={() => { falla(''); abre(nuevoId()); }}>Enviar desde aquí</button>}<a className={'b' + (puede ? '' : ' si')} href={correo}>Abrir en mi correo</a><Copiar t={c} r="Copiar para WhatsApp" c="b" /><MejorarMensaje texto={c} pon={cuerpo} /></div></section>
     <aside className="pila"><div className="caja pila"><h2>Quién lo recibirá</h2><p>{id === 'm-arbitro' ? 'Escribe la dirección del comité o del club.' : id === 'm-golpe' ? 'Solo esa familia. Escribe su dirección en tu correo y llámala también.' : familias.length ? `${familias.length} familias, en copia oculta. Nadie ve las direcciones de los demás.` : 'Todavía no hay correos de familias. Añádelos en cada jugador.'}</p><p>{puede ? 'Antes de enviar verás el mensaje y los destinatarios.' : <>Se abre tu correo y decides tú. Para enviar desde aquí, <a href="#conexion">conecta tu cuenta</a>.</>}</p></div>{!!e.enviados.length && <div><h3>Enviados</h3>{e.enviados.slice(0, 6).map((x) => <p key={x.id} className="nota">{new Date(x.fecha).toLocaleDateString('es-ES')}: {x.asunto}, a {x.n}</p>)}</div>}<p className="nota">Con menores, escribe siempre a la familia y nunca al jugador en privado.</p></aside>
     {ab && <Hoja titulo="Revisa antes de enviar" cierra={() => abre(null)}><p><strong>{a}</strong></p><p className="caja" style={{ whiteSpace: 'pre-wrap', maxHeight: 220, overflow: 'auto' }}>{c}</p><label className="c">Añadir direcciones<input value={otros} placeholder="nombre@correo.es" onChange={(x) => mas(x.target.value)} /></label><p><strong>{para.length === 1 ? 'Lo recibirá una persona' : `Lo recibirán ${para.length} personas`}</strong>, en copia oculta{para.length ? `: ${para.join(', ')}` : ''}.</p>{/\[[^\]]+\]|: \n/.test(c + '\n') && <p className="caja amar">Quedan huecos por rellenar en el mensaje.</p>}{err && <p role="alert" style={{ color: 'var(--rojo)', fontWeight: 600 }}>{err}</p>}<div><button className="b si" disabled={!para.length || esp} onClick={async () => { espera(true); falla(''); try { await enviarCorreo(ab, para, a, c); cambiar((x) => ({ ...x, enviados: [{ id: ab, fecha: new Date().toISOString(), asunto: a, n: para.length }, ...x.enviados].slice(0, 100) })); abre(null); dispatchEvent(new CustomEvent('aviso', { detail: 'Correo enviado' })); } catch (x) { falla((x as Error).message); } espera(false); }}>{esp ? 'Enviando…' : `Enviar a ${para.length}`}</button></div></Hoja>}</div>;
+}
+
+function Charlas() {
+  const { e, listo, nombre, prepara } = usarIA(), hoy = iso(new Date()), par = proximo(e, hoy), [c, pon] = useState<Cuando>(par?.fecha === hoy ? 'previa' : 'inicio'), [idea, piensa] = useState(''), [t, escribe] = useState(''), [esp, espera] = useState(false), [err, falla] = useState(''), s = duraCharla(t), plan = e.planes.find((x) => x.partidoId === par?.id), nene = edadDe(e.equipo.categoria) <= 11, sal = prepara(idea).salud;
+  const ia = async () => { espera(true); falla(''); try { escribe((await consultar(sistemaCharla(e, CUANDO[c], idea || (c === 'previa' ? plan?.con.slice(0, 2).join('; ') ?? '' : '')), 'Escribe la charla.')).trim()); } catch (x) { falla((x as Error).message); } espera(false); };
+  return <div className="cols"><section className="tarj pila"><div className="fila" style={{ gap: 6 }}>{(Object.keys(CUANDO) as Cuando[]).map((k) => <button key={k} className={'b p' + (c === k ? ' on' : '')} aria-pressed={c === k} onClick={() => pon(k)}>{CUANDO[k]}</button>)}</div><label className="c">Qué quieres que se lleven<textarea style={{ minHeight: 64 }} value={idea} placeholder="Que nos ayudemos cuando la perdemos" onChange={(x) => piensa(x.target.value)} /></label>{!!sal.length && <p className="error">Hay datos de salud ({sal.join(', ')}). Quítalos para usar la IA.</p>}
+    <div className="fila"><button className={'b' + (listo ? '' : ' si')} onClick={() => escribe(charlaBase(e, c, idea, plan?.con.slice(0, 2)))}>Montar una charla</button>{listo && <button className="b si" disabled={esp || !!sal.length} onClick={ia}>{esp ? `${nombre} está escribiendo…` : 'Escribir con IA'}</button>}<Dictar alOir={(x) => piensa((a) => (a ? a + ' ' : '') + x)} /></div>{err && <p className="error" role="alert">{err}</p>}
+    {t && <><textarea aria-label="Charla" value={t} style={{ minHeight: 240, fontSize: 20, lineHeight: 1.5 }} onChange={(x) => escribe(x.target.value)} /><p className={s > (nene ? 60 : 120) ? 'marca-a' : 'suave'}>{s} segundos.{s > (nene ? 60 : 120) ? ` Es larga: con esta edad, mejor menos de ${nene ? 60 : 120}.` : ''}</p><div className="fila"><Copiar t={t} />{par && <button className="b p" onClick={() => { cambiar((x) => ({ ...x, partidos: x.partidos.map((y) => (y.id === par.id ? { ...y, charla: t } : y)) }), true); dispatchEvent(new CustomEvent('aviso', { detail: { t: `Guardada en el partido${par.rival ? ` contra ${par.rival}` : ''}`, deshacer: true } })); }}>Guardar en el próximo partido</button>}</div></>}</section>
+    <aside className="tarj pila"><h2>{nene ? 'Con los pequeños' : 'Que llegue'}</h2><ul>{(nene ? ['Agáchate a su altura y que te vean la cara.', 'Una idea. Si dices tres, no queda ninguna.', 'Pregunta algo y espera la respuesta.', 'Nada de ganar o perder: qué vamos a intentar.', 'Menos de un minuto.'] : ['Primero que beban y respiren.', 'Tres ideas como mucho, la importante al final.', 'Pregunta qué ven ellos: están dentro.', 'Habla de lo siguiente, no de lo que ya pasó.', 'Termina con quien menos habla.']).map((x) => <li key={x}>{x}</li>)}</ul><a href="#seguimiento">Hablar con cada uno por separado</a></aside></div>;
 }
