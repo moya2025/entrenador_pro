@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ficha de jugador</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>body{margin:0}a{color:#1f4fe0}a:hover{color:#12211b}</style>
+</helmet>
+<div style="background: #ffffff; color: #12211b; font-family: Archivo, system-ui, sans-serif; font-size: 16px; line-height: 1.5; min-height: 1080px">
+<dc-import name="Cabecera" activo="Equipo" hint-size="100%,170px"></dc-import>
+<main style="max-width: 1376px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 36px 48px">
+
+<section style="flex: 1 1 320px; max-width: 400px; min-width: 0; background: #1f4fe0; color: #ffffff; border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 18px; align-self: flex-start">
+<div aria-hidden="true" style="font-size: 190px; line-height: .8; font-weight: 800; font-stretch: 75%; letter-spacing: -.03em">14</div>
+<div><h1 style="margin: 0; font-size: 34px; line-height: 1.1; font-weight: 800; font-stretch: 112%">Saúl Prieto</h1>
+<p style="margin: 6px 0 0">Extremo izquierdo, también lateral. Diestro.</p></div>
+<div style="background: #ffffff; color: #12211b; border-radius: 10px; padding: 16px"><strong>Objetivo acordado con él</strong><br>Encarar en tres cuartos al menos 3 veces por partido. Lleva 1, 2 y 4 en los tres últimos.</div>
+<p style="margin: 0"><strong>Disponible.</strong> Permiso de imagen firmado hasta junio. Contacto de la familia guardado.</p>
+</section>
+
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 34px">
+<section>
+<h2 style="margin: 0; font-size: 26px; font-weight: 800">Juega menos y tu nota de confianza baja</h2>
+<p style="margin: 6px 0 16px; max-width: 72ch">Ha jugado el 34 % de los minutos. Desde la jornada 12 no llega a media hora y tu nota de confianza ha pasado de 4 a 2. Pregúntale antes de sacar conclusiones.</p>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; align-items: end">
+<sc-for list="{{partidos}}" as="p" hint-placeholder-count="8">
+<div style="text-align: center; font-size: 14px"><strong>{{p.m}}'</strong><div style="height: {{p.h}}; background: {{p.c}}; border-radius: 5px 5px 0 0; margin-top: 4px"></div><div style="border-top: 2px solid #12211b; padding-top: 4px">J{{p.j}}</div></div>
+</sc-for>
+</div>
+</section>
+
+<section>
+<h2 style="margin: 0; font-size: 21px; font-weight: 800">Cómo le ves: las 5 C</h2>
+<p style="margin: 4px 0 14px; color: #46564f; max-width: 78ch">Son conductas que observas en el campo, no un diagnóstico. Si algo te preocupa, habla con la familia y con un psicólogo deportivo.</p>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{ces}}" as="c" hint-placeholder-count="5">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 6px 0; border-bottom: 1px solid #dfe6e1">
+<strong style="flex: 0 0 150px">{{c.t}}</strong>
+<div role="group" aria-label="{{c.t}}" style="display: flex; gap: 6px; flex: 0 0 auto">
+<sc-for list="{{c.niveles}}" as="n" hint-placeholder-count="5"><button onClick="{{n.pon}}" aria-pressed="{{n.on}}" style="width: 44px; height: 44px; border-radius: 8px; border: 1px solid {{n.borde}}; background: {{n.bg}}; color: {{n.color}}; font: 700 16px Archivo, sans-serif; cursor: pointer">{{n.v}}</button></sc-for>
+</div>
+<span style="flex: 1 1 280px; min-width: 0">{{c.nota}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="background: #e8edea; border-radius: 14px; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px">
+<p style="margin: 0; flex: 1 1 420px"><strong>Propuesta para el domingo:</strong> que salga de inicio en la segunda parte. Llegaría al 38 % de los minutos.</p>
+<button onClick="{{aceptar}}" style="font: inherit; font-weight: 700; min-height: 46px; padding: 0 20px; border-radius: 8px; border: 0; background: #ffc800; color: #12211b; cursor: pointer">{{rotulo}}</button>
+</section>
+<p style="margin: 0; font-size: 14px; color: #51605a">Jugador de ejemplo. Esta ficha la ven el entrenador y el coordinador, y no se envía a ninguna IA en la nube.</p>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { v: [4, 3, 3, 4, 2], ok: false }; }
+renderVals() {
+const s = this.state;
+const T = [['Compromiso', 'Llega pronto y termina las tareas.'], ['Comunicación', 'Pide el balón, pero no avisa a su lateral.'], ['Concentración', 'Se descuelga en los balones parados.'], ['Control', 'Reacciona bien al error y al árbitro.'], ['Confianza', 'Con espacio, pasa atrás en lugar de encarar.']];
+return {
+partidos: [55, 48, 40, 22, 18, 12, 15, 10].map((m, i) => ({ m, j: i + 9, h: Math.round(m * 1.9) + 'px', c: m < 30 ? '#d9480f' : '#1f4fe0' })),
+ces: T.map(([t, nota], i) => ({ t, nota, niveles: [1, 2, 3, 4, 5].map((v) => ({ v, on: s.v[i] === v, bg: s.v[i] === v ? '#1f4fe0' : '#ffffff', color: s.v[i] === v ? '#ffffff' : '#12211b', borde: s.v[i] === v ? '#1f4fe0' : '#8a9a92', pon: () => this.setState({ v: s.v.map((x, k) => k === i ? v : x) }) })) })),
+aceptar: () => this.setState({ ok: !s.ok }), rotulo: s.ok ? 'Añadido al plan' : 'Añadir al plan'
+};
+}
+}
+</script>
+</body>
+</html>

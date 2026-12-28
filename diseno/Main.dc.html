@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hoy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>body{margin:0}a{color:#1f4fe0}a:hover{color:#12211b}</style>
+</helmet>
+<div style="background: #ffffff; color: #12211b; font-family: Archivo, system-ui, sans-serif; font-size: 16px; line-height: 1.5; min-height: 1200px">
+<dc-import name="Cabecera" activo="Hoy" hint-size="100%,170px"></dc-import>
+<main style="max-width: 1376px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 40px">
+
+<section style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 42px; line-height: 1.05; font-weight: 800; font-stretch: 112%; letter-spacing: -0.01em">Salir jugando ante dos puntas</h1>
+<p style="margin: 8px 0 0; color: #46564f">Hoy a las 19:00, campo 2. Son 75 minutos con 18 jugadores.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<a href="Campo.dc.html" style="background: #ffc800; color: #12211b; font-weight: 700; text-decoration: none; padding: 0 22px; min-height: 48px; border-radius: 8px; display: flex; align-items: center">Empezar la sesión</a>
+<a href="Tarea.dc.html" style="color: #12211b; font-weight: 600; text-decoration: none; padding: 0 18px; min-height: 46px; border-radius: 8px; border: 1px solid #8a9a92; display: flex; align-items: center">Editar tareas</a>
+</div>
+</div>
+
+<div style="position: relative; background: #1b7a55; border-radius: 14px; overflow: hidden">
+<svg viewBox="0 0 860 400" role="img" aria-label="Tarea principal: seis jugadores y portero salen ante cuatro rivales" style="display: block; width: 100%; height: auto">
+<g fill="none" stroke="#ffffff" stroke-width="2" opacity=".55"><rect x="30" y="26" width="800" height="348"></rect><path d="M430 26v348"></path><circle cx="430" cy="200" r="58"></circle><path d="M30 104h118v192H30M30 152h48v96H30M830 104H712v192h118M830 152h-48v96h48"></path></g>
+<rect x="30" y="26" width="400" height="348" fill="#ffffff" opacity=".1"></rect>
+<g fill="none" stroke="#ffffff" stroke-width="3.5"><path d="M74 200 178 282"></path><path d="M194 282 268 214"></path><path d="M284 200 420 122" stroke-dasharray="9 8"></path></g>
+<path d="M420 122l-15 1 8 13z" fill="#ffffff"></path>
+<g font-family="Archivo, sans-serif" font-weight="700" font-size="15" text-anchor="middle">
+<g fill="#12211b"><circle cx="62" cy="200" r="17"></circle></g>
+<g fill="#1f4fe0"><circle cx="182" cy="118" r="17"></circle><circle cx="182" cy="284" r="17"></circle><circle cx="276" cy="206" r="17"></circle><circle cx="250" cy="54" r="17"></circle><circle cx="250" cy="346" r="17"></circle><circle cx="352" cy="262" r="17"></circle></g>
+<g fill="#ffffff"><text x="62" y="205">1</text><text x="182" y="123">4</text><text x="182" y="289">5</text><text x="276" y="211">6</text><text x="250" y="59">2</text><text x="250" y="351">3</text><text x="352" y="267">8</text></g>
+<g fill="#ffc800"><circle cx="232" cy="158" r="17"></circle><circle cx="222" cy="202" r="17"></circle><circle cx="318" cy="126" r="17"></circle><circle cx="334" cy="318" r="17"></circle></g>
+<g fill="#12211b"><text x="232" y="163">9</text><text x="222" y="207">10</text><text x="318" y="131">7</text><text x="334" y="323">11</text></g>
+<g fill="#ffffff" font-size="17" font-weight="600" text-anchor="start"><text x="470" y="62">Si saltan los dos puntas, el 6 queda libre.</text><text x="470" y="88">Mira dentro antes de recibir.</text></g>
+</g>
+</svg>
+</div>
+
+<div style="display: grid; grid-template-columns: 15fr 12fr 18fr 20fr 10fr; gap: 4px">
+<sc-for list="{{bloques}}" as="b" hint-placeholder-count="5">
+<button onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="font: inherit; text-align: left; border: 0; cursor: pointer; background: {{b.bg}}; color: {{b.color}}; padding: 12px; min-height: 84px; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px"><span style="font-weight: 700; font-size: 20px; line-height: 1">{{b.min}}'</span><span style="font-size: 14px; line-height: 1.25; overflow-wrap: anywhere">{{b.t}}</span></button>
+</sc-for>
+</div>
+<p style="margin: 0; min-height: 48px; font-size: 17px; max-width: 72ch">{{detalle}}</p>
+</section>
+
+<aside style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<section>
+<h2 style="margin: 0 0 6px; font-size: 21px; font-weight: 800">Antes de salir al campo</h2>
+<sc-for list="{{avisos}}" as="v" hint-placeholder-count="4">
+<label style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #dfe6e1; cursor: pointer; min-height: 44px; align-items: flex-start"><input type="checkbox" checked="{{v.ok}}" onChange="{{v.toggle}}" style="width: 22px; height: 22px; margin: 1px 0 0; accent-color: #0e4d3a; flex: none"><span style="{{v.estilo}}"><strong>{{v.t}}</strong> {{v.d}}</span></label>
+</sc-for>
+</section>
+<section>
+<h2 style="margin: 0; font-size: 21px; font-weight: 800">Minutos en liga, los más desequilibrados</h2>
+<p style="margin: 4px 0 12px; font-size: 15px; color: #46564f">Tu mínimo es el 40 % por jugador. Dos están por debajo.</p>
+<div style="display: flex; flex-direction: column; gap: 9px">
+<sc-for list="{{minutos}}" as="m" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 84px minmax(0, 1fr) 46px; gap: 10px; align-items: center; font-size: 15px"><span>{{m.n}}</span><div style="position: relative; height: 18px; background: #e8edea; border-radius: 4px"><div style="height: 18px; border-radius: 4px; width: {{m.w}}; background: {{m.c}}"></div><div style="position: absolute; left: 40%; top: -3px; width: 2px; height: 24px; background: #12211b"></div></div><strong>{{m.w}}</strong></div>
+</sc-for>
+</div>
+</section>
+</aside>
+
+<section style="flex: 1 1 100%; background: #12211b; color: #ffffff; border-radius: 14px; padding: 22px 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px">
+<label for="pide" style="font-size: 19px; font-weight: 700; flex: 0 1 auto">Pide lo que necesites</label>
+<input id="pide" value="{{texto}}" onChange="{{escribe}}" style="flex: 1 1 380px; min-width: 0; min-height: 48px; border-radius: 8px; border: 0; padding: 0 16px; font: inherit; color: #12211b; background: #ffffff">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ideas}}" as="i" hint-placeholder-count="3"><button onClick="{{i.usar}}" style="font: inherit; font-size: 15px; color: #ffffff; background: transparent; border: 1px solid #7f918a; border-radius: 8px; min-height: 44px; padding: 0 14px; cursor: pointer">{{i.t}}</button></sc-for>
+</div>
+</section>
+<p style="flex: 1 1 100%; margin: 0; font-size: 14px; color: #51605a">Equipo, jugadores y datos de ejemplo.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { b: 2, ok: { 2: true }, texto: 'Adapta la sesión: solo vienen 14' }; }
+renderVals() {
+const s = this.state;
+const B = [
+[15, 'Activación 11+', 'Activación con el programa FIFA 11+: carrera, fuerza, equilibrio y cambios de dirección. El portero calienta aparte.'],
+[12, 'Rondo 5 contra 2', 'Rondo de 5 contra 2 en 12 x 12 m. Dos toques. Quien recibe ya ha mirado al lado contrario.'],
+[18, 'Salida 6+portero contra 4', 'Tarea principal en 44 x 40 m: 3 series de 5 minutos con 1 de pausa. Punto si el equipo sale por una de las tres puertas.'],
+[20, 'Partido 9 contra 9', 'Partido condicionado: cada reinicio empieza en el portero y el rival presiona con dos puntas, como el CF Ribera.'],
+[10, 'Vuelta a la calma', 'Estiramientos suaves, dos preguntas al grupo y cada jugador registra su esfuerzo en el móvil.']
+];
+const A = [
+['Leo está tocado.', 'Entra de comodín, sin duelos.'],
+['Falta un permiso de imagen.', 'Iker no sale en los clips.'],
+['Tareas impresas.', 'Dos hojas, con petos asignados.'],
+['Convocatoria del domingo.', 'Se envía mañana a las 20:00.']
+];
+const M = [['Hugo', 92], ['Marcos', 88], ['Iker', 46], ['Saúl', 34], ['Dani', 29]];
+return {
+bloques: B.map(([min, t], i) => ({ min, t, on: s.b === i, bg: s.b === i ? '#1f4fe0' : '#e8edea', color: s.b === i ? '#ffffff' : '#12211b', pick: () => this.setState({ b: i }) })),
+detalle: B[s.b][2],
+avisos: A.map(([t, d], i) => ({ t, d, ok: !!s.ok[i], estilo: s.ok[i] ? 'color: #5b6a63; text-decoration: line-through' : '', toggle: () => this.setState({ ok: { ...s.ok, [i]: !s.ok[i] } }) })),
+minutos: M.map(([n, v]) => ({ n, w: v + '%', c: v < 40 ? '#d9480f' : '#1f4fe0' })),
+texto: s.texto, escribe: (e) => this.setState({ texto: e.target.value }),
+ideas: ['Plan contra el CF Ribera', 'Correo a las familias', 'Resumen de la semana'].map((t) => ({ t, usar: () => this.setState({ texto: t }) }))
+};
+}
+}
+</script>
+</body>
+</html>

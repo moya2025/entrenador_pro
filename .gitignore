@@ -1,0 +1,21 @@
+# Datos reales: nunca al repositorio
+datos/
+*.sqlite
+*.sqlite3
+*.db
+*.mp4
+*.mov
+*.mkv
+*.vtt
+copias/
+
+# Claves
+.env
+.env.*
+!.env.example
+
+# Herramientas
+node_modules/
+dist/
+.venv/
+__pycache__/

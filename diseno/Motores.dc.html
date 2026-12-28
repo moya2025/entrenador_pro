@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Motores de IA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>body{margin:0}a{color:#1f4fe0}a:hover{color:#12211b}</style>
+</helmet>
+<div style="background: #ffffff; color: #12211b; font-family: Archivo, system-ui, sans-serif; font-size: 16px; line-height: 1.5; min-height: 1080px">
+<dc-import name="Cabecera" activo="" hint-size="100%,170px"></dc-import>
+<main style="max-width: 1376px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 32px 48px">
+<div style="flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px">
+<div style="flex: 1 1 520px; min-width: 0"><h1 style="margin: 0; font-size: 42px; line-height: 1.05; font-weight: 800; font-stretch: 112%">Tú eliges qué IA hace cada cosa</h1>
+<p style="margin: 8px 0 0; font-size: 18px; max-width: 70ch">Sin ninguna conectada, la aplicación sigue sirviendo para planificar, dibujar y llevar el equipo.</p></div>
+<button onClick="{{soloLocal}}" aria-pressed="{{local}}" style="font: inherit; font-weight: 700; min-height: 56px; padding: 0 22px; border-radius: 10px; border: 2px solid #12211b; background: {{localBg}}; color: {{localC}}; cursor: pointer">{{localT}}</button>
+</div>
+
+<section style="flex: 999 1 620px; min-width: 0">
+<h2 style="margin: 0 0 6px; font-size: 24px; font-weight: 800">Reparto por trabajo</h2>
+<sc-for list="{{trabajos}}" as="t" hint-placeholder-count="6">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 13px 0; border-bottom: 1px solid #dfe6e1">
+<label for="{{t.id}}" style="flex: 1 1 280px; min-width: 0"><strong>{{t.t}}</strong><br><span style="font-size: 15px; color: #46564f">{{t.d}}</span></label>
+<select id="{{t.id}}" value="{{t.v}}" onChange="{{t.pon}}" disabled="{{t.fijo}}" style="flex: 0 1 250px; min-width: 0; min-height: 46px; border-radius: 8px; border: 1px solid #8a9a92; background: #ffffff; color: #12211b; font: inherit; padding: 0 12px">
+<sc-for list="{{t.motores}}" as="m" hint-placeholder-count="8"><option value="{{m}}">{{m}}</option></sc-for>
+</select>
+<span style="flex: 0 0 130px; font-size: 15px; font-weight: 700; color: {{t.c}}">{{t.donde}}</span>
+</div>
+</sc-for>
+</section>
+
+<aside style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section style="background: #12211b; color: #ffffff; border-radius: 14px; padding: 24px">
+<h2 style="margin: 0 0 12px; font-size: 21px; font-weight: 800">Lo que sale de tu ordenador</h2>
+<p style="margin: 0; font-size: 18px">{{resumen}}</p>
+<div style="margin-top: 16px; background: #ffffff; color: #12211b; border-radius: 10px; padding: 16px">
+<strong>Lo que escribes</strong><br>Saúl Prieto está bajo de confianza y Leo tiene el tobillo tocado.
+<div style="border-top: 1px solid #cdd7d1; margin: 12px 0"></div>
+<strong>{{rotuloEnvio}}</strong><br>{{envio}}
+</div>
+</section>
+<section>
+<h2 style="margin: 0 0 8px; font-size: 21px; font-weight: 800">Conexiones</h2>
+<sc-for list="{{claves}}" as="k" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid #dfe6e1"><span><strong>{{k.t}}</strong> {{k.d}}</span><button style="font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; border: 0; background: transparent; color: #1f4fe0; cursor: pointer; flex: none">{{k.b}}</button></div>
+</sc-for>
+</section>
+</aside>
+<p style="flex: 1 1 100%; margin: 0; font-size: 14px; color: #51605a">Configuración y nombres de ejemplo.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { local: false, v: ['Claude', 'Gemini', 'ChatGPT', 'Ollama', 'Gemini', 'Voz local'] }; }
+renderVals() {
+const s = this.state;
+const T = [['Crear y cambiar tareas', 'Texto y dibujo de la pizarra'], ['Preparar la semana', 'Microciclo y sesiones'], ['Correos y charlas', 'Familias, plantilla y club'], ['Notas de jugadores', 'Siempre en tu ordenador'], ['Leer clips de vídeo', 'Solo fotogramas con permiso'], ['Dictado por voz', 'Transcripción en el campo']];
+const v = s.v.map((x, i) => i === 5 ? (s.local ? 'Voz local' : x) : s.local || i === 3 ? 'Ollama' : x);
+const esLocal = (x) => x === 'Ollama' || x === 'Voz local';
+const todos = ['Ollama', 'ChatGPT', 'Claude', 'Gemini', 'Grok', 'Mistral', 'DeepSeek', 'Otro compatible'];
+const nube = v.filter((x) => !esLocal(x)).length;
+return {
+trabajos: T.map(([t, d], i) => ({ id: 'motor' + i, t, d, motores: i === 5 ? ['Voz local', 'ChatGPT', 'Gemini'] : todos, v: v[i], fijo: s.local || i === 3, donde: esLocal(v[i]) ? 'No sale de aquí' : 'Va a la nube', c: esLocal(v[i]) ? '#0e6b4a' : '#b53a08', pon: (e) => this.setState({ v: s.v.map((x, k) => k === i ? e.target.value : x) }) })),
+local: s.local, soloLocal: () => this.setState({ local: !s.local }), localT: s.local ? 'Solo local: activado' : 'Trabajar solo en local', localBg: s.local ? '#12211b' : '#ffffff', localC: s.local ? '#ffffff' : '#12211b',
+resumen: nube ? nube + ' trabajos usan la nube. Antes de enviar, los nombres se cambian por dorsales y se quita la salud.' : 'Nada. Todo se resuelve en tu ordenador, también sin internet.',
+rotuloEnvio: nube ? 'Lo que se envía' : 'Lo que lee tu modelo local', envio: nube ? 'El jugador 14 necesita ganar iniciativa. El jugador 8 trabaja sin contacto.' : 'La frase completa, sin salir del ordenador.',
+claves: [['Ollama', 'en este equipo', 'Cambiar modelo'], ['Claude', 'clave guardada', 'Probar'], ['Gemini', 'clave guardada', 'Probar'], ['Otro servicio', 'dirección y clave', 'Añadir']].map(([t, d, b]) => ({ t, d, b }))
+};
+}
+}
+</script>
+</body>
+</html>

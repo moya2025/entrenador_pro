@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cabecera con la semana</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<header style="background: #0e4d3a; color: #ffffff; font-family: Archivo, system-ui, sans-serif; padding: 14px 32px 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; max-width: 1376px; margin: 0 auto">
+<a href="Main.dc.html" style="color: #ffffff; text-decoration: none; font-weight: 800; font-stretch: 118%; font-size: 19px; min-height: 44px; display: flex; align-items: center">Entrenador Pro</a>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 520px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<a href="{{n.href}}" style="color: {{n.color}}; background: {{n.bg}}; text-decoration: none; font-size: 16px; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 8px; display: flex; align-items: center">{{n.t}}</a>
+</sc-for>
+</nav>
+<span style="font-size: 15px; color: #d6e8df">CD Atlántico, Cadete B</span>
+<a href="Motores.dc.html" style="color: #ffffff; font-size: 15px; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 8px; text-underline-offset: 4px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #7be0a8"></span>IA en este equipo</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 1376px; margin: 12px auto 0">
+<sc-for list="{{dias}}" as="d" hint-placeholder-count="7">
+<div style="background: {{d.bg}}; color: {{d.color}}; border-radius: 10px 10px 0 0; padding: 10px 14px 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 15px"><span style="font-weight: 700">{{d.dia}}</span><span>{{d.md}}</span></div>
+<div style="font-size: 14px; line-height: 1.35; margin-top: 2px; overflow-wrap: anywhere">{{d.que}}</div>
+<div aria-hidden="true" style="height: 6px; border-radius: 3px; background: {{d.riel}}; margin-top: 8px"><div style="height: 6px; border-radius: 3px; width: {{d.carga}}; background: {{d.barra}}"></div></div>
+</div>
+</sc-for>
+</div>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"activo":{"editor":"enum","options":["Hoy","Entrenar","Equipo","Partido","Mi curso",""],"default":"Hoy"},"$preview":{"width":1440,"height":170}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.activo ?? 'Hoy';
+const nav = [['Hoy','Main.dc.html'],['Entrenar','Tarea.dc.html'],['Equipo','Jugador.dc.html'],['Partido','Video.dc.html'],['Mi curso','Curso.dc.html']]
+.map(([t, href]) => ({ t, href, bg: t === a ? '#ffffff' : 'transparent', color: t === a ? '#0e4d3a' : '#ffffff' }));
+const dias = [
+['Lun 11','','Descanso',0],['Mar 12','MD-5','Duelos y presión',72],['Mié 13','','Descanso',0],
+['Jue 14','MD-3','Salir jugando',88,1],['Vie 15','MD-2','Finalizar, balón parado',48],['Sáb 16','','Descanso',0],['Dom 17','Partido','CF Ribera, 11:00',100]
+].map(([dia, md, que, c, hoy]) => ({ dia, md, que, carga: c + '%',
+bg: hoy ? '#ffffff' : '#1c6049', color: hoy ? '#12211b' : '#eaf5ef', riel: hoy ? '#dfe6e1' : '#0e4d3a', barra: md === 'Partido' ? '#ff8a5c' : (hoy ? '#1f4fe0' : '#ffc800') }));
+return { nav, dias };
+}
+}
+</script>
+</body>
+</html>

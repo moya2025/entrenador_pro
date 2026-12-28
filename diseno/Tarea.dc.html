@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diseñar una tarea</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>body{margin:0}a{color:#1f4fe0}a:hover{color:#12211b}</style>
+</helmet>
+<div style="background: #ffffff; color: #12211b; font-family: Archivo, system-ui, sans-serif; font-size: 16px; line-height: 1.5; min-height: 1080px">
+<dc-import name="Cabecera" activo="Entrenar" hint-size="100%,170px"></dc-import>
+<main style="max-width: 1376px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 32px">
+<div style="flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.1; font-weight: 800; font-stretch: 112%">Salida 6+portero contra 4</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button style="font: inherit; font-weight: 600; min-height: 46px; padding: 0 18px; border-radius: 8px; border: 1px solid #8a9a92; background: #ffffff; color: #12211b; cursor: pointer">Imprimir ficha</button>
+<button onClick="{{guardar}}" style="font: inherit; font-weight: 700; min-height: 46px; padding: 0 22px; border-radius: 8px; border: 0; background: #ffc800; color: #12211b; cursor: pointer">{{rotuloGuardar}}</button>
+</div>
+</div>
+
+<section style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button onClick="{{animar}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 0; background: #12211b; color: #ffffff; cursor: pointer">{{rotuloAnimar}}</button>
+<button onClick="{{comodin}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #8a9a92; background: #ffffff; color: #12211b; cursor: pointer">{{rotuloComodin}}</button>
+<button onClick="{{deshacer}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #8a9a92; background: #ffffff; color: #12211b; cursor: pointer">Recolocar</button>
+<span style="font-size: 15px; color: #46564f">Arrastra las fichas o muévelas con las flechas del teclado.</span>
+</div>
+<div ref="{{campo}}" onPointerMove="{{mover}}" onPointerUp="{{soltar}}" onPointerLeave="{{soltar}}" style="position: relative; aspect-ratio: 860 / 520; background: #1b7a55; border-radius: 14px; overflow: hidden; touch-action: none; user-select: none">
+<svg viewBox="0 0 860 520" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<g fill="none" stroke="#ffffff" stroke-width="2.5" opacity=".6"><rect x="40" y="30" width="780" height="460"></rect><path d="M40 140h180v240H40M40 200h70v120H40"></path></g>
+<g fill="#ffc800"><path d="M812 92l12-22 12 22zM812 168l12-22 12 22zM812 240l12-22 12 22zM812 300l12-22 12 22zM812 372l12-22 12 22zM812 448l12-22 12 22z"></path></g>
+<g fill="none" stroke="#ffffff" stroke-width="3.5" stroke-dasharray="10 9" opacity=".9"><path d="M500 260 790 130"></path></g>
+<g fill="#ffffff" font-family="Archivo, sans-serif" font-size="17" font-weight="600"><text x="690" y="100">Puerta doble</text></g>
+</svg>
+<sc-for list="{{fichas}}" as="p" hint-placeholder-count="11">
+<button onPointerDown="{{p.coger}}" onKeyDown="{{p.tecla}}" aria-label="{{p.aria}}" style="position: absolute; left: {{p.x}}; top: {{p.y}}; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid #ffffff; background: {{p.bg}}; color: {{p.color}}; font: 700 17px Archivo, sans-serif; cursor: grab; padding: 0; transition: {{p.trans}}">{{p.n}}</button>
+</sc-for>
+</div>
+<form onSubmit="{{enviar}}" style="display: flex; flex-wrap: wrap; gap: 10px; background: #12211b; border-radius: 14px; padding: 14px">
+<label for="cambio" style="flex: 1 1 100%; color: #ffffff; font-weight: 600">{{respuesta}}</label>
+<input id="cambio" value="{{texto}}" onChange="{{escribir}}" style="flex: 1 1 320px; min-width: 0; min-height: 48px; border: 0; border-radius: 8px; padding: 0 16px; font: inherit; color: #12211b; background: #ffffff">
+<button type="submit" style="font: inherit; font-weight: 700; min-height: 48px; padding: 0 22px; border-radius: 8px; border: 0; background: #ffc800; color: #12211b; cursor: pointer">Proponer cambio</button>
+</form>
+</section>
+
+<aside style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 21px; font-weight: 800">Medidas y tiempos</h2>
+<sc-for list="{{controles}}" as="c" hint-placeholder-count="4">
+<label style="display: grid; grid-template-columns: 96px minmax(0, 1fr) 70px; align-items: center; gap: 12px; min-height: 36px"><span>{{c.t}}</span><input type="range" min="{{c.min}}" max="{{c.max}}" value="{{c.v}}" onChange="{{c.set}}" style="width: 100%; accent-color: #1f4fe0"><strong style="text-align: right">{{c.txt}}</strong></label>
+</sc-for>
+</section>
+<section style="background: #e8edea; border-radius: 14px; padding: 18px 20px">
+<h2 style="margin: 0 0 4px; font-size: 21px; font-weight: 800">Comprobado sin IA</h2>
+<sc-for list="{{pruebas}}" as="q" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid #cdd7d1">
+<svg viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="{{q.aria}}"><circle cx="12" cy="12" r="11" fill="{{q.c}}"></circle><sc-if value="{{q.ok}}" hint-placeholder-val="{{ true }}"><path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></sc-if><sc-if value="{{q.mal}}" hint-placeholder-val="{{ false }}"><path d="M12 6.5v7M12 17.3v.2" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"></path></sc-if></svg>
+<span><strong>{{q.t}}</strong> {{q.d}}</span></div>
+</sc-for>
+</section>
+<section>
+<h2 style="margin: 0 0 6px; font-size: 21px; font-weight: 800">Consignas</h2>
+<p style="margin: 0"><strong>Con balón:</strong> mira dentro antes de recibir; si no hay dentro, sal fuera.</p>
+<p style="margin: 6px 0 0"><strong>Sin balón:</strong> salta cuando el compañero cubre; orienta hacia la banda.</p>
+</section>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.campo = (el) => { this.el = el; };
+this.base = [
+['1', 7, 50, 'p'], ['4', 24, 30, 'a'], ['5', 24, 70, 'a'], ['6', 40, 50, 'a'], ['2', 36, 10, 'a'], ['3', 36, 90, 'a'], ['8', 57, 50, 'a'],
+['9', 31, 40, 'r'], ['10', 31, 61, 'r'], ['7', 48, 34, 'r'], ['11', 48, 70, 'r']
+].map(([n, x, y, e]) => ({ n, x, y, e }));
+this.state = { f: this.base.map((o) => ({ ...o })), largo: 44, ancho: 40, series: 3, min: 5, com: false, anim: false, ok: false, texto: 'Que el 6 reciba siempre a la espalda del primer punta', resp: 'Pide un cambio sobre esta tarea' };
+}
+componentWillUnmount() { clearTimeout(this.t); }
+poner(i, x, y) { this.setState((s) => ({ ok: false, f: s.f.map((o, k) => k === i ? { ...o, x: Math.max(3, Math.min(97, x)), y: Math.max(5, Math.min(95, y)) } : o) })); }
+renderVals() {
+const s = this.state;
+const col = { p: ['#12211b', '#ffffff', 'Portero'], a: ['#1f4fe0', '#ffffff', 'Propio'], r: ['#ffc800', '#12211b', 'Rival'], c: ['#ffffff', '#12211b', 'Comodín'] };
+const jug = s.f.length, area = s.largo * s.ancho, m2 = Math.round(area / jug), total = s.series * s.min + (s.series - 1);
+const zona = m2 < 100 ? ['mucha frenada y cambio de dirección; poca carrera larga.', true] : m2 <= 210 ? ['espacio medio, propio de un día de carga principal.', true] : ['muy amplio para salir desde atrás: revisa las medidas.', false];
+const prueba = (ok, t, d) => ({ t, d, c: ok ? '#0e6b4a' : '#c2410c', ok: ok, mal: !ok, aria: ok ? 'Correcto' : 'Revisar' });
+const quieto = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mov = { 3: [34, 52], 0: [9, 50], 6: [66, 36], 4: [58, 9] };
+return {
+campo: this.campo,
+fichas: s.f.map((o, i) => ({ n: o.n, x: (s.anim && mov[i] ? mov[i][0] : o.x) + '%', y: (s.anim && mov[i] ? mov[i][1] : o.y) + '%', bg: col[o.e][0], color: col[o.e][1], aria: col[o.e][2] + ' ' + o.n,
+trans: this.i === undefined && !quieto ? 'left .9s, top .9s' : 'none',
+coger: (e) => { e.preventDefault(); this.i = i; e.currentTarget.focus(); },
+tecla: (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1.6], ArrowDown: [0, 1.6] }[e.key]; if (d) { e.preventDefault(); this.poner(i, o.x + d[0], o.y + d[1]); } } })),
+mover: (e) => { if (this.i === undefined || !this.el) return; const r = this.el.getBoundingClientRect(); this.poner(this.i, (e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); },
+soltar: () => { this.i = undefined; },
+animar: () => { this.setState({ anim: !s.anim }); }, rotuloAnimar: s.anim ? 'Volver al inicio' : 'Ver el movimiento',
+comodin: () => this.setState({ com: !s.com, ok: false, f: s.com ? s.f.filter((o) => o.e !== 'c') : [...s.f, { n: 'C', x: 60, y: 62, e: 'c' }] }), rotuloComodin: s.com ? 'Quitar comodín' : 'Añadir comodín',
+deshacer: () => this.setState({ anim: false, com: false, f: this.base.map((o) => ({ ...o })) }),
+guardar: () => this.setState({ ok: true }), rotuloGuardar: s.ok ? 'Guardada' : 'Guardar tarea',
+controles: [['Largo', 'largo', 20, 75, ' m'], ['Ancho', 'ancho', 15, 65, ' m'], ['Series', 'series', 1, 6, ''], ['Minutos', 'min', 2, 10, "'"]].map(([t, k, min, max, u]) => ({ t, min, max, v: s[k], txt: s[k] + u, set: (e) => this.setState({ [k]: Number(e.target.value), ok: false }) })),
+pruebas: [
+prueba(zona[1], m2 + ' m² por jugador:', zona[0]),
+prueba(total <= 18, total + ' minutos con pausas:', total <= 18 ? 'caben en el bloque de 18.' : 'se pasan ' + (total - 18) + ' del bloque de 18.'),
+prueba(jug <= 18, jug + ' jugadores a la vez:', (18 - jug) + ' esperan o hacen la tarea paralela.'),
+prueba(true, 'Leo, tocado:', s.com ? 'entra de comodín, sin duelos.' : 'descansa en esta tarea.')
+],
+texto: s.texto, escribir: (e) => this.setState({ texto: e.target.value }), respuesta: s.resp,
+enviar: (e) => { e.preventDefault(); this.setState({ resp: 'Propuesta lista: el 9 rival solo puede saltar al central. Revísala en la pizarra', anim: false, f: s.f.map((o) => o.n === '6' ? { ...o, x: 41, y: 47 } : o.n === '9' ? { ...o, x: 32, y: 36 } : o) }); }
+};
+}
+}
+</script>
+</body>
+</html>

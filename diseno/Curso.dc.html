@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi curso UEFA C</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>body{margin:0}a{color:#1f4fe0}a:hover{color:#12211b}</style>
+</helmet>
+<div style="background: #ffffff; color: #12211b; font-family: Archivo, system-ui, sans-serif; font-size: 16px; line-height: 1.5; min-height: 1220px">
+<dc-import name="Cabecera" activo="Mi curso" hint-size="100%,170px"></dc-import>
+<main style="max-width: 1376px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 36px 48px">
+<div style="flex: 1 1 100%">
+<h1 style="margin: 0; font-size: 42px; line-height: 1.05; font-weight: 800; font-stretch: 112%">Tu proyecto final se escribe entrenando</h1>
+<p style="margin: 8px 0 0; max-width: 78ch; font-size: 18px">Cada sesión que diriges guarda una prueba. Al acabar el curso ya tienes las tareas, las imágenes y las horas ordenadas.</p>
+</div>
+
+<section style="flex: 1 1 100%">
+<div style="display: grid; grid-template-columns: 35fr 85fr 130fr; gap: 6px">
+<sc-for list="{{horas}}" as="h" hint-placeholder-count="3">
+<div style="position: relative; background: #dfe6e1; border-radius: 10px; overflow: hidden; min-height: 116px">
+<div aria-hidden="true" style="position: absolute; inset: 0 auto 0 0; width: {{h.w}}; background: {{h.c}}"></div>
+<div style="position: relative; padding: 14px"><strong style="font-size: 26px; line-height: 1.1; background: #ffffff; border-radius: 6px; padding: 2px 8px; display: inline-block">{{h.v}} de {{h.max}} h</strong><br><span style="display: inline-block; margin-top: 8px; background: #ffffff; border-radius: 6px; padding: 2px 8px; font-size: 15px">{{h.t}}</span></div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 8px 0 0; font-size: 15px; color: #46564f">Reparto de una convocatoria RFEF de 250 horas. Carga la tuya y la aplicación ajusta horas, plazos y plantilla.</p>
+</section>
+
+<section style="flex: 999 1 600px; min-width: 0">
+<h2 style="margin: 0 0 8px; font-size: 26px; font-weight: 800">Proyecto final: {{hechas}} de {{total}} piezas</h2>
+<sc-for list="{{piezas}}" as="p" hint-placeholder-count="6">
+<label style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 13px 0; border-bottom: 1px solid #dfe6e1; cursor: pointer">
+<input type="checkbox" checked="{{p.ok}}" onChange="{{p.toggle}}" style="width: 24px; height: 24px; margin: 0; accent-color: #0e4d3a; flex: none">
+<strong style="flex: 0 1 230px">{{p.t}}</strong><span style="flex: 1 1 260px; min-width: 0">{{p.d}}</span>
+</label>
+</sc-for>
+</section>
+
+<aside style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="background: #12211b; color: #ffffff; border-radius: 14px; padding: 22px 24px">
+<h2 style="margin: 0 0 10px; font-size: 21px; font-weight: 800">Tutor de práctica</h2>
+<p style="margin: 0; font-size: 18px">{{pregunta}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+<sc-for list="{{respuestas}}" as="r" hint-placeholder-count="3"><button onClick="{{r.elegir}}" style="font: inherit; text-align: left; min-height: 46px; padding: 8px 14px; border-radius: 8px; border: 1px solid #93a49c; background: {{r.bg}}; color: {{r.c}}; cursor: pointer; flex: 1 1 100%">{{r.t}}</button></sc-for>
+</div>
+<p style="margin: 14px 0 0; min-height: 72px">{{correccion}}</p>
+</div>
+<div style="background: #ffc800; border-radius: 14px; padding: 20px 24px">
+<strong style="font-size: 18px">El texto lo escribes tú</strong>
+<p style="margin: 6px 0 0">Copiar o pegar material literal puede costarte la expulsión del curso. Aquí la IA pregunta, revisa y señala huecos, pero no redacta el trabajo que entregas.</p>
+</div>
+</aside>
+<p style="flex: 1 1 100%; margin: 0; font-size: 14px; color: #51605a">Avance de ejemplo.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1220}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { ok: { 0: true, 1: true }, r: 1 }; }
+renderVals() {
+const s = this.state;
+const P = [['Contexto del club y equipo', 'Sale de tu ficha de equipo.'], ['Objetivos de la temporada', 'En infinitivo. Tienes 5 enlazados con tu modelo de juego.'], ['Liderazgo y estilo de enseñanza', 'Te faltan 2 ejemplos reales de tus sesiones.'], ['Ocho tareas de entrenamiento', '5 elegidas, ya dirigidas y con tu valoración posterior.'], ['Análisis individual de un jugador', '6 de 9 imágenes, todas con permiso firmado.'], ['Bibliografía', '4 fuentes citadas desde tu biblioteca.']];
+const R = ['Paro la tarea y lo explico otra vez', 'Pregunto: ¿dónde está el jugador libre?', 'Cambio a otra tarea'];
+const C = ['Puede servir, pero resta tiempo de juego. Prueba antes con una pregunta o cambiando una regla.', 'Buena opción: descubren la solución jugando. Si no la ven, abre el espacio 5 metros.', 'Primero ajusta el espacio, las reglas o el número de jugadores. La tarea quizá solo necesita eso.'];
+return {
+horas: [['Aula', 21, 35, '#1f4fe0'], ['Trabajo autónomo', 38, 85, '#1f4fe0'], ['Campo y prácticas en tu club', 74, 130, '#1b7a55']].map(([t, v, max, c]) => ({ t, v, max, c, w: v / max * 100 + '%' })),
+piezas: P.map(([t, d], i) => ({ t, d, ok: !!s.ok[i], toggle: () => this.setState({ ok: { ...s.ok, [i]: !s.ok[i] } }) })),
+hechas: P.filter((_, i) => s.ok[i]).length, total: P.length,
+pregunta: 'En la salida de balón, tus jugadores siempre juegan en largo. ¿Qué haces primero?',
+respuestas: R.map((t, i) => ({ t, bg: s.r === i ? '#ffffff' : 'transparent', c: s.r === i ? '#12211b' : '#ffffff', elegir: () => this.setState({ r: i }) })),
+correccion: C[s.r]
+};
+}
+}
+</script>
+</body>
+</html>
