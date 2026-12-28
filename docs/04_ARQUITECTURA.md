@@ -2,39 +2,41 @@
 
 ## 4.1 Decisión
 
-Aplicación propia que se ejecuta en tu ordenador y se abre en el navegador. El móvil entra por la red de casa o del club y guarda lo necesario para trabajar sin cobertura.
+**Cambio respecto a la propuesta inicial (28-12-2026).** La primera idea era un servidor en tu ordenador al que se conectaba el móvil. No sirve en un campo sin cobertura. Ahora la aplicación completa vive dentro de cada dispositivo.
 
 | Pieza | Elección | Motivo |
 |---|---|---|
-| Interfaz | React + TypeScript, instalable como PWA | Misma base para ordenador, tableta y móvil |
-| Pizarra | SVG propio | Ligero, imprimible y editable por la IA como datos |
-| Servidor | Python + FastAPI | Vídeo, visión y voz viven en Python; evita mantener dos lenguajes en el servidor |
-| Datos | SQLite; PostgreSQL si un club comparte | Un archivo, copia sencilla, sin servicios que instalar |
-| Vídeo | FFmpeg | Cortes y fotogramas sin nube |
-| Voz | Modelo tipo Whisper en local | Notas de menores sin salir del ordenador |
-| PDF | HTML + Chromium | Mismo diseño en pantalla e impreso |
-| Escritorio | Instalador para Windows, macOS y Linux | Sin Docker para el usuario final |
+| Interfaz | React + TypeScript, web instalable (PWA) | La misma aplicación en Android, iPhone, iPad y ordenador |
+| Sin conexión | Service worker propio | Abre y funciona sin cobertura |
+| Datos | IndexedDB, en el dispositivo | No hay servidor con datos de menores |
+| Copia | Archivo o texto | Pasa los datos de un dispositivo a otro. Nunca incluye claves |
+| Pizarra | SVG propio | Dedo, ratón y teclado; la IA la edita como datos |
+| IA | Llamada directa del dispositivo al motor elegido | Sin intermediarios |
 
 ```
- Móvil (PWA, sin cobertura)      Ordenador (navegador)
-              \                     /
-               \                   /
-                  Servidor local
-   ┌──────────────┬──────────────┬──────────────┐
-   │ Reglas de     │ Motor de IA  │ Vídeo y voz  │
-   │ fútbol        │ (contrato)   │ (FFmpeg)     │
-   └──────┬───────┴──────┬───────┴──────┬───────┘
-          │              │              │
-       SQLite     Filtro de datos    Archivos
-                         │
+          Tablet, móvil u ordenador
+ ┌──────────────────────────────────────────┐
+ │ Pantallas · Reglas de fútbol · Contenido │
+ │ Datos en el dispositivo                  │
+ │ Filtro de datos personales               │
+ └────────────────────┬─────────────────────┘
         Ollama · ChatGPT · Claude · Gemini · Grok · otros
 ```
+
+**Lo que esto implica**
+
+- No hay sincronización automática entre tablet y móvil. De momento se hace con la copia.
+- Las claves de IA quedan en el dispositivo **sin cifrar**. Conviene usar claves con límite de gasto.
+- El vídeo pesado (fase 6) necesitará un programa en el ordenador, con FFmpeg y Python. Será un complemento, no un requisito.
+- Publicarla en App Store y Google Play es posible más adelante con un envoltorio nativo sobre este mismo código.
 
 ## 4.2 Por qué no es «un agente con skills»
 
 Es un producto con base de datos, pantallas, reglas y pruebas. La IA es una pieza sustituible con entradas y salidas definidas. Si se quita, la aplicación sigue en pie.
 
 ## 4.3 Contrato con los motores de IA
+
+**Hecho en la versión 0.1:** crear una tarea y mejorar un mensaje, con los pasos 1 a 4 y 6. El reintento automático del paso 5 y el resto de trabajos están pendientes.
 
 La aplicación pide **un trabajo**, no una conversación libre: `crear_tarea`, `cambiar_tarea`, `planificar_semana`, `redactar_correo`, `proponer_jugadas`, `resumir_notas`.
 
@@ -55,7 +57,7 @@ Ollama ofrece esa interfaz compatible ([documentación](https://docs.ollama.com/
 
 **Aviso realista.** Un modelo local pequeño dibujará peores tareas que uno grande de nube, y la velocidad depende de tu ordenador. El banco de pruebas (IA-06) lo medirá antes de recomendar un modelo.
 
-Las claves se guardan en el almacén seguro del sistema operativo, nunca en el repositorio ni en la base de datos.
+Las claves se guardan en el dispositivo y nunca en el repositorio ni en las copias. El almacén seguro del sistema llegará con la versión nativa.
 
 ## 4.4 La tarea como datos
 

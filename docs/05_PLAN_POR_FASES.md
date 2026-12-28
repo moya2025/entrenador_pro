@@ -15,6 +15,21 @@ Cada fase deja algo que se puede usar en un entrenamiento real. No se empieza la
 
 **Por qué el curso va en la fase 3.** Es tu necesidad con fecha y depende de tareas y sesiones, que quedan hechas en las fases 1 y 2. Si empiezas antes, el registro de prácticas (CU-02) se adelanta a la fase 1.
 
+## Estado a 28-12-2026 (versión 0.1)
+
+Has pedido usarla cuanto antes en el entrenamiento, así que la versión 0.1 junta lo imprescindible de varias fases.
+
+| Fase | Estado | Falta |
+|---|---|---|
+| 0. Cimientos | Hecha en su mayor parte | Motor de reserva, coste por petición y prueba con motores reales: hasta ahora solo con respuestas simuladas |
+| 1. Equipo y tareas | En gran parte | Modelo de juego propio, movimiento por pasos, zonas y carga desde Excel |
+| 2. Sesión, semana y campo | En gran parte | Notas de voz ligadas al jugador y vista de temporada |
+| 3. Mi curso UEFA C | Solo la guía de licencias | Registro de horas, proyecto y tutor |
+| 4. Partidos y comunicación | Solo mensajes, frases y conversaciones | Calendario, convocatoria, directo, minutos y árbitros |
+| 5. Jugadores | Ficha, observaciones, asistencia y esfuerzo | Informes e histórico |
+| 6. Vídeo y rival | Sin empezar | Todo |
+| 7. Club | Sin empezar | Todo |
+
 ## Fase 0 en detalle
 
 1. Estructura del repositorio, pruebas e integración continua.

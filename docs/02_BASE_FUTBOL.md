@@ -118,3 +118,18 @@ Lista de partida a partir de conocimiento general; **estos libros no se han cons
 - Jonathan Wilson, *La pirámide invertida*
 - David Sumpter, *Soccermatics*
 - Chris Anderson y David Sally, *The Numbers Game*
+
+## 2.11 Ampliación de la versión 0.1
+
+El material nuevo está dentro de la aplicación, con enlace a su fuente en cada ficha:
+
+| Archivo | Contenido |
+|---|---|
+| `src/contenido/biblioteca.ts` | Licencias C a Pro, 8 fichas de físico, 5 rutinas, 7 de psicología, 7 de juego, 16 entrevistas y 11 documentos |
+| `src/contenido/guias.ts` | 27 conversaciones con jugadores, familias, árbitro, otros entrenadores y club; listas de qué pedir; 7 mensajes |
+| `src/contenido/frases.ts` | Frases para 17 momentos |
+
+- Las **frases son originales**, escritas para esta aplicación. No se atribuyen a nadie.
+- Las **entrevistas están resumidas** con palabras propias. No son citas literales.
+- Cada documento indica si se consultó a fondo o solo en resumen. El programa UEFA C de 2025 y la circular RFEF 3916 no se pudieron leer completos: comprueba horas y requisitos en tu convocatoria.
+- Las rutinas son orientativas, para jugadores sanos.

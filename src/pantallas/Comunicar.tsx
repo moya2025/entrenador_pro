@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import { cambiar, useEstado } from '../almacen';
+import { Copiar, Pestanas } from '../componentes/ui';
+import { MEJOR_ASI, MOMENTOS_FRASE, type MomentoFrase } from '../contenido/frases';
+import { DESTINOS, GUIAS, MENSAJES, PEDIR, type Destino } from '../contenido/guias';
+import { conNombre, frasesDe } from '../frasesDia';
+import { nuevoId, type Estado } from '../modelo';
+import { DIAS, enTexto, iso, semana } from '../reglas';
+import { MejorarMensaje } from './Motores';
+
+export function Comunicar() {
+  const [v, pon] = useState<'frases' | 'guias' | 'pedir' | 'mensajes'>('frases');
+  return <><h1>{{ frases: 'Qué decir en cada momento', guias: 'Conversaciones difíciles', pedir: 'Qué pedir a cada uno', mensajes: 'Mensajes listos para enviar' }[v]}</h1>
+    <Pestanas xs={{ frases: 'Frases', guias: 'Conversaciones', pedir: 'Qué pedir', mensajes: 'Mensajes' }} v={v} pon={pon} />
+    {v === 'frases' ? <Frases /> : v === 'guias' ? <Guias /> : v === 'pedir' ? <Pedir /> : <Mensajes />}</>;
+}
+
+function Frases() {
+  const e = useEstado((x) => x), [m, pon] = useState<MomentoFrase>('inicio'), [n, quien] = useState(''), [t, escribe] = useState(''), [solo, fav] = useState(false);
+  const xs = frasesDe(e, m).filter((f) => !solo || e.favoritas.includes(f.id));
+  return <div className="cols"><section className="pila">
+    <div className="dos"><label className="c">Momento<select value={m} onChange={(x) => pon(x.target.value as MomentoFrase)}>{(Object.keys(MOMENTOS_FRASE) as MomentoFrase[]).map((k) => <option key={k} value={k}>{MOMENTOS_FRASE[k]}</option>)}</select></label><label className="c">Para<select value={n} onChange={(x) => quien(x.target.value)}><option value="">Todo el grupo</option>{e.jugadores.filter((j) => j.nombre).map((j) => <option key={j.id}>{j.nombre}</option>)}</select></label></div>
+    <label className="fila"><input type="checkbox" checked={solo} onChange={(x) => fav(x.target.checked)} />Solo mis favoritas</label>
+    <div>{xs.length ? xs.map((f) => { const g = e.favoritas.includes(f.id); return <div key={f.id} className="lin"><p style={{ fontSize: 20, lineHeight: 1.3, fontWeight: 600 }}>{conNombre(f.t, n)}</p><div className="fila" style={{ gap: 6, marginTop: 8 }}><button className={'b p' + (g ? ' on' : '')} aria-pressed={g} onClick={() => cambiar((x) => ({ ...x, favoritas: g ? x.favoritas.filter((y) => y !== f.id) : [...x.favoritas, f.id] }))}>{g ? 'Favorita' : 'Guardar'}</button><Copiar t={conNombre(f.t, n)} />{f.propia && <button className="b p peligro" onClick={() => cambiar((x) => ({ ...x, frasesPropias: x.frasesPropias.filter((y) => y.id !== f.id) }), true)}>Borrar</button>}{e.usadas[f.id] && <span className="nota">Dicha el {new Date(e.usadas[f.id]).toLocaleDateString('es-ES')}</span>}</div></div>; }) : <p>No tienes favoritas en este momento. Quita el filtro para ver todas.</p>}</div>
+    <label className="c">Añade una tuya<input value={t} onChange={(x) => escribe(x.target.value)} /></label><div><button className="b" disabled={!t.trim()} onClick={() => { cambiar((x) => ({ ...x, frasesPropias: [{ id: nuevoId(), m, t: t.trim() }, ...x.frasesPropias] })); escribe(''); }}>Guardar mi frase</button></div>
+  </section><aside className="pila"><h2>Mejor así</h2>{MEJOR_ASI.map((x) => <div key={x.di} className="lin" style={{ paddingTop: 4 }}><p className="suave" style={{ textDecoration: 'line-through' }}>{x.evita}</p><p style={{ fontWeight: 700, margin: '3px 0' }}>{x.di}</p><p className="nota">{x.por}</p></div>)}</aside></div>;
+}
+
+function Guias() {
+  const [d, pon] = useState<Destino>('jugadores');
+  return <div className="pila"><div className="fila" style={{ gap: 6 }}>{(Object.keys(DESTINOS) as Destino[]).map((k) => <button key={k} className={'b p' + (d === k ? ' on' : '')} aria-pressed={d === k} onClick={() => pon(k)}>{DESTINOS[k]}</button>)}</div>
+    <div>{GUIAS.filter((g) => g.para === d).map((g) => <details className="g" key={g.id}><summary><span><h3>{g.t}</h3><span className="suave">{g.cuando}</span></span></summary><div className="cols" style={{ display: undefined }}><div><h3>Pasos</h3><ol>{g.pasos.map((p) => <li key={p}>{p}</li>)}</ol><h3 style={{ marginTop: 14 }}>Evita</h3><ul>{g.evita.map((p) => <li key={p}>{p}</li>)}</ul></div><div className="di"><h3>Puedes decir</h3><ul>{g.di.map((p) => <li key={p}>«{p}»</li>)}</ul></div></div></details>)}</div></div>;
+}
+
+function Pedir() {
+  const p = useEstado((x) => x.pedido);
+  return <div className="rej" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,330px),1fr))', gap: 30 }}>{PEDIR.map((g) => <section key={g.id}><div className="fila entre"><h2>{g.a}</h2></div>{g.items.map((t, i) => { const k = `${g.id}-${i}`; return <label key={k} className="lin fila" style={{ flexWrap: 'nowrap', alignItems: 'flex-start', gap: 12 }}><input type="checkbox" checked={!!p[k]} onChange={() => cambiar((x) => ({ ...x, pedido: { ...x.pedido, [k]: !x.pedido[k] } }))} /><span>{t}</span></label>; })}<div style={{ marginTop: 12 }}><Copiar t={g.items.map((x) => '- ' + x).join('\n')} r="Copiar la lista" /></div></section>)}</div>;
+}
+
+const rellena = (t: string, e: Estado) => {
+  const q = e.equipo, s = semana(q, new Date()), p = s.find((d) => d.tipo === 'partido'), hoy = iso(new Date());
+  const v: Record<string, string> = { equipo: q.nombre, entrenador: q.entrenador || '[tu nombre]', rival: q.rival || '[rival]', dia: p && p.fecha >= hoy ? enTexto(p.fecha) : '[día]', hora: q.hora, dias: q.dias.map((d) => DIAS[d].toLowerCase()).join(', '), convocados: e.jugadores.filter((j) => j.estado === 'disponible').map((j) => `${j.dorsal} ${j.nombre}`).join('\n') || '[jugadores]', objetivo: e.sesiones.filter((x) => s.some((d) => d.fecha === x.fecha)).map((x) => x.objetivo.toLowerCase()).join(', ') || '[objetivo]' };
+  return t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `[${k}]`);
+};
+function Mensajes() {
+  const e = useEstado((x) => x), [id, pon] = useState(MENSAJES[0].id), m = MENSAJES.find((x) => x.id === id)!;
+  const [a, asunto] = useState(rellena(m.asunto, e)), [c, cuerpo] = useState(rellena(m.cuerpo, e));
+  const familias = ['m-golpe', 'm-arbitro'].includes(id) ? [] : [...new Set(e.jugadores.map((j) => j.familia.email.trim()).filter(Boolean))];
+  const correo = `mailto:?${familias.length ? `bcc=${familias.map(encodeURIComponent).join(',')}&` : ''}subject=${encodeURIComponent(a)}&body=${encodeURIComponent(c)}`;
+  return <div className="cols"><section className="pila"><label className="c">Tipo de mensaje<select value={id} onChange={(x) => { const n = MENSAJES.find((y) => y.id === x.target.value)!; pon(n.id); asunto(rellena(n.asunto, e)); cuerpo(rellena(n.cuerpo, e)); }}>{MENSAJES.map((x) => <option key={x.id} value={x.id}>{x.t}</option>)}</select></label>
+    <label className="c">Asunto<input value={a} onChange={(x) => asunto(x.target.value)} /></label><label className="c">Mensaje<textarea style={{ minHeight: 330 }} value={c} onChange={(x) => cuerpo(x.target.value)} /></label>
+    <div className="fila"><a className="b si" href={correo}>Abrir en mi correo</a><Copiar t={c} r="Copiar para WhatsApp" c="b" /><MejorarMensaje texto={c} pon={cuerpo} /></div></section>
+    <aside className="pila"><div className="caja pila"><h2>Quién lo recibirá</h2><p>{id === 'm-arbitro' ? 'Escribe la dirección del comité o del club.' : id === 'm-golpe' ? 'Solo esa familia. Escribe su dirección en tu correo y llámala también.' : familias.length ? `${familias.length} familias, en copia oculta. Nadie ve las direcciones de los demás.` : 'Todavía no hay correos de familias. Añádelos en cada jugador.'}</p><p>La aplicación no envía nada: se abre tu correo y decides tú.</p></div><p className="nota">Con menores, escribe siempre a la familia y nunca al jugador en privado.</p></aside></div>;
+}
