@@ -4,14 +4,15 @@ import { Pizarra } from '../componentes/Pizarra';
 import { edadDe } from '../modelo';
 import { deIso, DIAS, enTexto, iso, montarSesion, semana, suma } from '../reglas';
 import { nuevoId } from '../modelo';
-import { todas } from './Entrenar';
+import { todas, visibles } from '../evolucion';
+import { enVista } from '../componentes/ui';
 import { useState } from 'react';
 
 export function crearSesion(fecha: string) {
   cambiar((e) => {
     const d = semana(e.equipo, deIso(fecha)).find((x) => x.fecha === fecha)!;
     const ms = d.momentos.length && d.tipo === 'entreno' ? d.momentos : (['org_of', 'tr_of'] as const).slice();
-    return { ...e, sesiones: [...e.sesiones.filter((s) => s.fecha !== fecha), { id: nuevoId(), fecha, hora: e.equipo.hora, objetivo: d.tipo === 'entreno' ? d.foco : 'Sesión libre', bloques: montarSesion(e.equipo.duracion, ms, todas(e), edadDe(e.equipo.categoria)), hecha: false, faltan: [], notas: [], valor: {}, rpe: {} }] };
+    return { ...e, sesiones: [...e.sesiones.filter((s) => s.fecha !== fecha), { id: nuevoId(), fecha, hora: e.equipo.hora, objetivo: d.tipo === 'entreno' ? d.foco : 'Sesión libre', bloques: montarSesion(e.equipo.duracion, ms, visibles(e), edadDe(e.equipo.categoria), Math.random, e.ajustes), hecha: false, faltan: [], notas: [], valor: {}, rpe: {} }] };
   }, true);
 }
 
@@ -26,6 +27,9 @@ export function Hoy() {
   const pend: { t: string; d: string; h: string }[] = [];
   const toc = e.jugadores.filter((j) => j.estado === 'tocado'), sin = e.jugadores.filter((j) => !j.imagen);
   const abiertas = e.sesiones.filter((x) => x.fecha < hoy && !x.hecha);
+  const prop = e.propuestas.filter((p) => p.estado === 'pendiente').length, mirar = e.jugadores.filter((j) => e.ajustes.mirar.includes(j.id));
+  if (prop) pend.push({ t: prop === 1 ? 'El asistente propone un cambio.' : `El asistente propone ${prop} cambios.`, d: 'Tú decides.', h: '#propuestas' });
+  if (mirar.length) pend.push({ t: `Fíjate hoy en ${mirar.map((j) => j.nombre || j.dorsal).join(' y ')}.`, d: 'Diles algo por su nombre.', h: '#equipo' });
   if (!e.jugadores.length) pend.push({ t: 'Añade tu plantilla.', d: 'Con ella calculo grupos y espacios.', h: '#equipo' });
   if (toc.length) pend.push({ t: `${toc.map((j) => j.nombre || j.dorsal).join(', ')}: con molestias.`, d: 'Pregunta cómo está y evita duelos.', h: '#equipo' });
   if (sin.length) pend.push({ t: sin.length === 1 ? `${sin[0].nombre || 'Un jugador'} no tiene permiso de imagen.` : `${sin.length} jugadores sin permiso de imagen.`, d: sin.length === 1 ? 'No lo grabes.' : 'No los grabes.', h: '#equipo' });
@@ -55,6 +59,7 @@ export function Hoy() {
         <div className="fila"><button className="b si p" onClick={() => cambiar((x) => ({ ...x, usadas: { ...x.usadas, [f.id]: new Date().toISOString() } }))}>Ya la he dicho</button><a className="b p" href="#comunicar">Más frases</a></div></section>}
       <section><h2>Antes de salir al campo</h2>{pend.length ? pend.map((p) => <a key={p.t} className="lin" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }} href={p.h}><strong>{p.t}</strong> {p.d}</a>) : <p className="lin">Todo en orden.</p>}</section>
       <section><h2>Tu semana</h2>{sem.filter((d) => d.tipo !== 'descanso').map((d) => { const x = e.sesiones.find((y) => y.fecha === d.fecha); return <a key={d.fecha} className="lin fila entre" style={{ color: 'inherit', textDecoration: 'none' }} href={d.tipo === 'partido' ? '#equipo' : `#sesion-${d.fecha}`}><span style={{ flex: 1 }}><strong>{DIAS[d.dia]}</strong><br />{x?.objetivo ?? d.foco}</span><span className="nota">{d.tipo === 'partido' ? 'Partido' : x ? (x.hecha ? 'Hecha' : 'Preparada') : 'Sin preparar'}</span></a>; })}</section>
+      {!enVista && !matchMedia('(display-mode: standalone)').matches && !(navigator as any).standalone && <section className="caja pila"><p><strong>Instálala en este dispositivo</strong> y funcionará sin cobertura.</p><a className="b" href="#instalar">Cómo se instala</a></section>}
       {e.ejemplo && <section className="caja pila"><p><strong>Estás viendo un equipo de ejemplo.</strong> Cuando quieras, empieza con el tuyo.</p><a className="b" href="#equipo-mio">Poner mi equipo</a></section>}
     </aside>
   </div>;

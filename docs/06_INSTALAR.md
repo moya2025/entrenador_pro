@@ -1,5 +1,15 @@
 # 6. Instalar y conectar
 
+## 6.0 Encender la publicación (una sola vez)
+
+La publicación automática ya está en `.github/workflows/publicar.yml`. Falta que el propietario del repositorio la encienda:
+
+1. Abre [Settings → Pages](https://github.com/moya2025/entrenador_pro/settings/pages).
+2. En «Source», elige **GitHub Actions**.
+3. Abre [Actions → Publicar](https://github.com/moya2025/entrenador_pro/actions/workflows/publicar.yml) y pulsa «Run workflow».
+
+En un par de minutos estará en `https://moya2025.github.io/entrenador_pro/`. Desde entonces, cada cambio en `main` pasa las pruebas y se publica solo.
+
 ## 6.1 En la tablet o el móvil
 
 La instalación completa, con uso sin cobertura, necesita que la aplicación esté publicada en una dirección `https`. Es una exigencia de Android y de Apple.

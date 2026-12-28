@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { cambiar, useEstado } from '../almacen';
 import { Marca, Pestanas, enVista } from '../componentes/ui';
 import { Pizarra } from '../componentes/Pizarra';
-import { TAREAS_BASE } from '../contenido/tareasBase';
-import { edadDe, MOMENTOS, nuevoId, tareaNueva, type Estado, type Momento, type Sesion, type Tarea } from '../modelo';
+import { todas, visibles } from '../evolucion';
+import { edadDe, MOMENTOS, nuevoId, tareaNueva, type Momento, type Sesion, type Tarea } from '../modelo';
 import { deIso, enTexto, iso, jugadoresDe, lunesDe, minutosDe, revisar, semana, suma } from '../reglas';
 import { crearSesion } from './Hoy';
 import { PedirTarea } from './Motores';
 
-export const todas = (e: Estado) => [...e.tareas, ...TAREAS_BASE];
 const guardaSesion = (id: string, f: (s: Sesion) => Sesion, d = false) => cambiar((e) => ({ ...e, sesiones: e.sesiones.map((s) => s.id === id ? f(s) : s) }), d);
 
 export function Entrenar({ fecha }: { fecha?: string }) {
@@ -55,10 +54,11 @@ function Banco() {
   const e = useEstado((x) => x), [m, pon] = useState<Momento | ''>(''), [q, busca] = useState('');
   const edad = edadDe(e.equipo.categoria);
   const veces = (id: string) => e.sesiones.filter((s) => s.hecha).flatMap((s) => s.bloques.filter((b) => b.tareaId === id).map((b) => s.valor[b.id])).filter(Boolean);
-  const xs = todas(e).filter((t) => (!m || t.momento === m) && (t.titulo + t.objetivo).toLowerCase().includes(q.toLowerCase()));
+  const [ocultas, verOcultas] = useState(false), xs = (ocultas ? todas(e).filter((t) => e.ocultas.includes(t.id)) : visibles(e)).filter((t) => (!m || t.momento === m) && (t.titulo + t.objetivo).toLowerCase().includes(q.toLowerCase()));
   return <div className="pila g">
     <div className="fila"><button className="b si" onClick={() => { const t = tareaNueva(); cambiar((x) => ({ ...x, tareas: [t, ...x.tareas] })); location.hash = 'tarea-' + t.id; }}>Dibujar una tarea</button><PedirTarea /></div>
     <div className="dos"><label className="c">Momento del juego<select value={m} onChange={(x) => pon(x.target.value as Momento)}><option value="">Todos</option>{(Object.keys(MOMENTOS) as Momento[]).filter((k) => todas(e).some((t) => t.momento === k)).map((k) => <option key={k} value={k}>{MOMENTOS[k]}</option>)}</select></label><label className="c">Buscar<input type="search" value={q} onChange={(x) => busca(x.target.value)} /></label></div>
+    {!!e.ocultas.length && <label className="fila"><input type="checkbox" checked={ocultas} onChange={(x) => verOcultas(x.target.checked)} />Ver las {e.ocultas.length} que ya no se proponen</label>}
     {xs.length ? <div className="rej">{xs.map((t) => { const v = veces(t.id), b = v.filter((x) => x === 'bien').length; return <button key={t.id} className="tar" onClick={() => { location.hash = 'tarea-' + t.id; }}><Pizarra t={t} mini /><h3>{t.titulo}</h3><span className="nota">{MOMENTOS[t.momento]}, {jugadoresDe(t)} jugadores, {minutosDe(t)} minutos{t.edadMin > edad ? `, desde ${t.edadMin} años` : ''}{t.origen === 'propia' ? '. Tuya' : t.origen === 'ia' ? '. Creada con IA' : ''}{v.length ? `. Funcionó ${b} de ${v.length}` : ''}</span></button>; })}</div> : <p>No hay tareas con ese filtro. Quita el filtro o dibuja una nueva.</p>}
   </div>;
 }
@@ -73,7 +73,7 @@ export function EditarTarea({ id }: { id: string }) {
   const T = (k: 'objetivo' | 'reglas' | 'conBalon' | 'sinBalon' | 'masFacil' | 'masDificil' | 'material', r: string) => base ? (t[k] ? <p><strong>{r}:</strong> {t[k]}</p> : null) : <label className="c">{r}<textarea value={t[k]} style={k === 'reglas' ? undefined : { minHeight: 60 }} onChange={(x) => pon({ ...t, [k]: x.target.value })} /></label>;
   const R = (k: 'largo' | 'ancho' | 'series' | 'minutos' | 'pausa' | 'rpe', r: string, a: number, b: number, u: string) => <label key={k} style={{ display: 'grid', gridTemplateColumns: '92px minmax(0,1fr) 62px', gap: 10, alignItems: 'center' }}><span>{r}</span><input type="range" min={a} max={b} value={t[k]} disabled={base} onChange={(x) => pon({ ...t, [k]: +x.target.value })} /><strong style={{ textAlign: 'right' }}>{t[k]}{u}</strong></label>;
   return <div className="pila g">
-    <div className="fila entre"><a className="b p noimp" href="#entrenar">Volver</a>{!base && <input aria-label="Nombre" value={t.titulo} style={{ flex: '1 1 260px', width: 'auto', fontSize: 20, fontWeight: 800 }} onChange={(x) => pon({ ...t, titulo: x.target.value })} />}<div className="fila noimp">{!enVista && <button className="b p" onClick={() => print()}>Imprimir ficha</button>}<button className={'b p' + (base ? ' si' : '')} onClick={copia}>{base ? 'Hacer mi versión' : 'Duplicar'}</button>{!base && <button className="b p peligro" onClick={() => { cambiar((x) => ({ ...x, tareas: x.tareas.filter((y) => y.id !== id) }), true); location.hash = 'entrenar'; dispatchEvent(new CustomEvent('aviso', { detail: 'Tarea borrada' })); }}>Borrar</button>}</div></div>
+    <div className="fila entre"><a className="b p noimp" href="#entrenar">Volver</a>{!base && <input aria-label="Nombre" value={t.titulo} style={{ flex: '1 1 260px', width: 'auto', fontSize: 20, fontWeight: 800 }} onChange={(x) => pon({ ...t, titulo: x.target.value })} />}<div className="fila noimp">{e.ocultas.includes(id) && <button className="b p si" onClick={() => cambiar((x) => ({ ...x, ocultas: x.ocultas.filter((y) => y !== id) }))}>Volver a proponer</button>}{!enVista && <button className="b p" onClick={() => print()}>Imprimir ficha</button>}<button className={'b p' + (base ? ' si' : '')} onClick={copia}>{base ? 'Hacer mi versión' : 'Duplicar'}</button>{!base && <button className="b p peligro" onClick={() => { cambiar((x) => ({ ...x, tareas: x.tareas.filter((y) => y.id !== id) }), true); location.hash = 'entrenar'; dispatchEvent(new CustomEvent('aviso', { detail: 'Tarea borrada' })); }}>Borrar</button>}</div></div>
     {base && <h1>{t.titulo}</h1>}
     <div className="cols">
       <div className="pila"><Pizarra key={id} t={t} pon={base ? undefined : pon} />{base && <p className="nota noimp">Es una tarea del banco. Haz tu versión para mover fichas y cambiar textos.</p>}{T('objetivo', 'Objetivo')}{T('reglas', 'Cómo se juega')}{T('conBalon', 'Con balón')}{T('sinBalon', 'Sin balón')}</div>
