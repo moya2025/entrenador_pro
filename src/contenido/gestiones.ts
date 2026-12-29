@@ -1,0 +1,20 @@
+// Lo que hay que dejar atado al coger un equipo con la temporada empezada. [grupo, tarea, días desde el inicio, ayuda]
+export const GESTIONES: [string, string, number, string][] = [
+  ['Club', 'Hablar con el entrenador anterior o el coordinador', -2, 'Pregunta por hechos: minutos, puestos probados, sanciones y acuerdos hechos con jugadores.'],
+  ['Club', 'Confirmar campo, vestuario, horario y llaves', -2, 'Pregunta también qué días comparte campo otro equipo.'],
+  ['Papeles', 'Tramitar tu licencia de entrenador', -1, 'La lleva el club con la federación. Pregunta quién firma el acta mientras tanto.'],
+  ['Papeles', 'Entregar el certificado de delitos sexuales', -1, 'Es obligatorio para trabajar con menores. Se pide gratis al Ministerio de Justicia.'],
+  ['Papeles', 'Comprobar fichas, revisión médica y sanciones pendientes', 2, 'Pide la lista al club. Nadie juega sin licencia en vigor.'],
+  ['Protección', 'Saber quién es el delegado de protección y cómo se le avisa', 0, 'Guarda su teléfono y cuéntaselo a los jugadores.'],
+  ['Protección', 'Localizar botiquín, desfibrilador y accesos de ambulancia', 0, 'En vuestro campo y cada vez que juguéis fuera.'],
+  ['Familias', 'Reunir contactos de las familias', 3, 'Teléfono y correo. Guárdalos solo aquí o en el club.'],
+  ['Familias', 'Presentarte a las familias', 5, 'Diez minutos: quién eres, cómo entrenas y cómo repartes minutos.'],
+  ['Familias', 'Revisar permisos de imagen', 7, 'Sin permiso no se graba.'],
+  ['Equipo', 'Pedir la lista con dorsal, puesto y pie', 0, 'Pégala en Mi equipo y se crean todas las fichas.'],
+  ['Equipo', 'Crear o heredar el grupo de avisos', 0, 'Solo avisos. Con menores, que haya otro adulto del club dentro.'],
+  ['Equipo', 'Elegir capitanes con el grupo', 9, 'Dos o tres. Observa las dos primeras sesiones antes de proponer.'],
+  ['Equipo', 'Acordar tres normas', 2, 'Las redactan ellos: llegar, avisar y hablarse bien.'],
+  ['Material', 'Contar balones, petos, conos y porterías', 0, 'Apúntalo en Material y la aplicación te dirá qué falta en cada sesión.'],
+  ['Partido', 'Tener acceso a la aplicación de la federación', 3, 'Para el acta, los horarios y las sanciones.'],
+  ['Partido', 'Organizar los viajes de fuera', 6, 'Quién lleva coche, hora de salida y autorización de las familias.'],
+];

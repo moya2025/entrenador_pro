@@ -7,6 +7,18 @@
 3. **Modelo de juego:** marca entre 5 y 12 principios. De ahí salen la semana, las tareas y el plan.
 4. **Conectar IA**, si la quieres.
 
+## Coger un equipo con la temporada empezada
+
+1. En **Mi equipo**, pon días, hora, duración y sistema.
+2. En **Programa de arranque**, elige el primer día y pulsa «Preparar las ocho sesiones». Si un día no se entrena, «Ese día no» mueve el resto.
+3. En **Conocer y alinear**, crea las fichas por dorsal y lleva «Qué mirar» a la primera sesión. Después valora a cada uno con un toque y compara sistemas.
+4. En **Gestiones**, añade la lista de llegada: licencias, protección, familias y viajes.
+5. En **Material**, apunta lo que tenéis. Te avisa si falta algo en una sesión.
+
+En el partido, «Aviso y confirmaciones» escribe la convocatoria para WhatsApp y cuenta quién viene. El domingo, **Revisión semanal** junta cifras, lo que fue bien y lo pendiente.
+
+El botón **Pregúntame** está en todas las pantallas y sabe cuál tienes abierta. Prueba «¿Qué entrenamos el martes?», «¿Qué material necesito?», «¿Qué alineación me propones?» o «Recuérdame pedir las llaves el jueves».
+
 ## Cada semana
 
 1. **Semana:** cuenta cómo fue y pulsa «Proponer la semana». Cada prioridad dice de dónde sale.

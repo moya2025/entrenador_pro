@@ -2,7 +2,7 @@
 
 Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a sénior: semana, tareas, sesiones, partidos, vídeo, seguimiento de cada jugador y el curso UEFA C. Funciona sin conexión y se conecta, si quieres, a cualquier IA.
 
-**Versión 1.0.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
+**Versión 1.1.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
 
 ## Qué hace
 
@@ -14,13 +14,17 @@ Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a s�
 | Comunicar | Frases, charlas, conversaciones difíciles (árbitro y familias incluidos) y mensajes |
 | Semana y sesiones | Objetivo, esfuerzo y motivo de cada día. Sesión montada, imprimible y dirigida desde el campo |
 | Creador de tareas | Se piden con palabras, salen dibujadas como T1, T2… y se cambian hablando |
-| Diseñador, tareas base y porteros | Pizarra con petos, material, acciones y zonas. 186 tareas propias |
+| Diseñador, tareas base y porteros | Pizarra con petos, material, acciones y zonas. 199 tareas propias |
+| Programa de arranque | Ocho sesiones para coger un equipo a mitad de temporada: bloque, transiciones y marca al hombre |
+| Material e ideas | Qué llevar a cada sesión, qué te falta e ideas con conos, petos y marcadores |
+| Conocer y alinear | Nueve características por jugador, onces razonados y comparación de sistemas |
+| Gestiones y revisión semanal | Papeleo con fechas y repaso de la semana con cifras |
 | Jugadas | Pasos, animación, espacios y campo en 3D |
-| Partidos | Convocatoria, once, directo, minutos, árbitros y pospartido |
+| Partidos | Convocatoria con aviso y confirmaciones, once, directo, minutos, árbitros y pospartido |
 | Plan de partido | Cruza tu modelo con el análisis del rival. Charla y presentación |
 | Análisis de vídeo e informes | Marcar, dibujar, cortar clips, propuestas de la IA e informe en láminas |
 | Mi curso UEFA | Horas, prácticas, proyecto, plazos y autoevaluación |
-| Asistente y biblioteca | Propone cambios con su porqué. Decide el propietario |
+| Compañero, asistente y biblioteca | El botón «Pregúntame» contesta en cualquier pantalla, por escrito o de voz. Propone cambios con su porqué. Decide el propietario |
 
 Cómo se usa: [docs/08_GUIA_DE_USO.md](docs/08_GUIA_DE_USO.md). Qué falta y qué no está probado: [docs/05_PLAN_POR_FASES.md](docs/05_PLAN_POR_FASES.md).
 

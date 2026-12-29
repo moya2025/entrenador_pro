@@ -42,6 +42,8 @@ export interface Sesion {
   faltan: string[]; notas: Nota[]; valor: Record<string, Valor>; rpe: Record<string, number>;
   /** Segundos reales de cada bloque, segundos que ha hablado el entrenador y a quién se ha dirigido. */
   real?: Record<string, number>; habla?: number; atencion?: Record<string, { bien: number; corrige: number }>;
+  /** Cómo dirigirla: qué decir al empezar, en qué fijarse y con qué cerrar. */
+  guion?: { charla: string; fijate: string[]; cierre: string; n?: number };
 }
 
 /** Jugada por pasos. x va de 0 (tu portería) a 100 (la rival); y, de 0 (tu izquierda) a 100 (tu derecha). */
@@ -60,18 +62,19 @@ export type Cambio =
   | { tipo: 'ajustes'; datos: Partial<Ajustes> }
   | { tipo: 'tarea'; tarea: Tarea } | { tipo: 'tareaCambio'; id: string; datos: Partial<Tarea> } | { tipo: 'ocultar'; id: string }
   | { tipo: 'frase'; m: string; t: string } | { tipo: 'saber'; t: string; texto: string; fuente: string }
-  | { tipo: 'jugada'; jugada: Jugada } | { tipo: 'mejora'; t: string };
+  | { tipo: 'jugada'; jugada: Jugada } | { tipo: 'mejora'; t: string }
+  | { tipo: 'sesion'; fecha: string; objetivo: string; bloques: { id: string; minutos: number }[] } | { tipo: 'gestion'; t: string; vence: string };
 export type EstadoP = 'pendiente' | 'aprobada' | 'rechazada' | 'deshecha';
 export interface Propuesta {
   id: string; clave: string; titulo: string; porque: string; pruebas: string[]; cambio: Cambio; origen: 'datos' | 'ia' | 'tu';
   estado: EstadoP; fecha: string; por?: string; decidida?: string; inversa?: Inversa;
 }
-type Lista = 'tareas' | 'frasesPropias' | 'saberes' | 'jugadas' | 'mejoras';
+type Lista = 'sesiones' | 'gestiones' | 'tareas' | 'frasesPropias' | 'saberes' | 'jugadas' | 'mejoras';
 export interface Inversa { equipo?: Partial<Equipo>; ajustes?: Partial<Ajustes>; lista?: { en: Lista; id: string; previo: unknown | null }; mostrar?: string }
 export interface Pin { sal: string; marca: string }
 export interface Decide { id: string; nombre: string; pin: Pin | null }
 export interface Gobierno { propietario: Decide; delegados: Decide[]; solo: boolean }
-export interface Turno { id: string; de: 'yo' | 'agente'; t: string; fuentes?: { t: string; u?: string }[]; propuestas?: string[] }
+export interface Turno { id: string; de: 'yo' | 'agente'; t: string; fuentes?: { t: string; u?: string }[]; propuestas?: string[]; ir?: { t: string; h: string }[] }
 
 export const ESTADOS = { disponible: 'Disponible', tocado: 'Tocado', lesionado: 'Lesionado', ausente: 'Ausente' } as const;
 export type EstadoJugador = keyof typeof ESTADOS;
@@ -81,7 +84,7 @@ export interface Observacion { id: string; fecha: string; c: string; nivel: numb
 /** Una conversación con el jugador o con su familia: qué se habló, qué se acordó y cuándo se revisa. */
 export interface Conversacion { id: string; fecha: string; con: 'jugador' | 'familia'; tema: string; dicho: string; acuerdo: string; revisar: string; hecho: boolean }
 export interface Jugador {
-  id: string; dorsal: number; nombre: string; puesto: string; puesto2?: string; charlas?: Conversacion[]; funciona?: string; evita?: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
+  id: string; dorsal: number; nombre: string; puesto: string; puesto2?: string; rasgos?: Partial<Record<string, number>>; charlas?: Conversacion[]; funciona?: string; evita?: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
   imagen: boolean; imagenHasta?: string; informe?: { bien: string; mejora: string; casa: string }; objetivo: string; familia: { nombre: string; email: string; tel: string }; notas: Observacion[];
 }
 
@@ -90,7 +93,7 @@ export interface Equipo {
   diaPartido: number; rival: string; licencia: 'C' | 'B' | 'A' | 'Pro';
   /** Contenido elegido para un día concreto. Si falta, lo decide la semana. */
   focos?: Record<number, Momento[]>;
-  modalidad?: 'F11' | 'F8' | 'F7' | 'Sala'; genero?: 'jugadores' | 'jugadoras'; competicion?: string; sistema?: string; vienen?: number; porteros?: number; espacio?: string; material?: string; escudo?: string; uno?: string; dos?: string; vestir?: boolean;
+  modalidad?: 'F11' | 'F8' | 'F7' | 'Sala'; genero?: 'jugadores' | 'jugadoras'; competicion?: string; sistema?: string; vienen?: number; porteros?: number; espacio?: string; material?: string; escudo?: string; uno?: string; dos?: string; vestir?: boolean; inventario?: Partial<Record<string, number>>;
 }
 
 // --- Partidos
@@ -100,7 +103,7 @@ export interface EventoP { id: string; parte: number; seg: number; tipo: TipoEv;
 export interface Partido {
   id: string; fecha: string; hora: string; rival: string; casa: boolean; tipo: 'liga' | 'copa' | 'amistoso' | 'torneo'; lugar: string; cesped: string; clima: string; equipacion: string;
   partes: number; minutos: number; minimo: number; sistema: string; convocados: string[]; motivos: Record<string, string>; once: Record<string, string>; capitan: string; arbitro: string;
-  eventos: EventoP[]; parte: number; estado: 'previo' | 'juego' | 'pausa' | 'acabado'; ini: number | null; acum: number; duraciones: number[]; plan: string; charla: string; notas: string; prioridades: string[]; jugadas: string[];
+  eventos: EventoP[]; parte: number; estado: 'previo' | 'juego' | 'pausa' | 'acabado'; ini: number | null; acum: number; duraciones: number[]; plan: string; charla: string; notas: string; prioridades: string[]; jugadas: string[]; quedada?: string; confirma?: Record<string, 'si' | 'no' | 'duda'>;
 }
 // --- Curso
 export interface HoraC { id: string; fecha: string; parte: string; horas: number; que: string; aprendi: string; sesionId?: string }
@@ -115,6 +118,9 @@ export interface Plan { id: string; fecha: string; titulo: string; partidoId?: s
 export interface DiaPlan { objetivo: string; contenidos: string[]; rpe: number; porque: string }
 export interface SemanaPlan { lunes: string; propio: number; prioridades: { t: string; porque: string; de: 'propio' | 'rival' }[]; dias: Record<string, DiaPlan> }
 export interface Creador { turnos: { id: string; de: 'yo' | 'agente'; t: string }[]; tareas: Tarea[] }
+/** Papeleo y recados del equipo. */
+export interface Gestion { id: string; t: string; grupo: string; vence: string; hecho: boolean; nota: string }
+export interface Repaso { lunes: string; bien: string; mal: string; cambio: string }
 export interface Enviado { id: string; fecha: string; asunto: string; n: number }
 
 export interface Campo { sesionId: string; bloque: number; fin: number | null; resto: number; total?: number; habla?: number | null }
@@ -126,7 +132,7 @@ export interface Estado {
   jugadas: Jugada[]; ocultas: string[]; ajustes: Ajustes; saberes: Saber[]; apagadas: string[]; propuestas: Propuesta[]; mejoras: Mejora[];
   gobierno: Gobierno; charla: Turno[]; escenarios: Record<string, { plan: string; jugada: string }>;
   partidos: Partido[]; curso: Curso; videos: VideoP[]; etiquetas: Etiqueta[]; modelo: Partial<Record<Momento, string>>; enviados: Enviado[]; avisosOff: string[];
-  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador;
+  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean;
 }
 
 let cuenta = 0;
@@ -149,5 +155,5 @@ export const estadoInicial = (): Estado => ({
   jugadas: [], ocultas: [], ajustes: { activacion: 18, partido: 27, margen: 0, avisoCharla: 0, texto: 'normal', mirar: [] }, saberes: [], apagadas: [], propuestas: [], mejoras: [],
   gobierno: { propietario: { id: 'propietario', nombre: '', pin: null }, delegados: [], solo: false }, charla: [], escenarios: {},
   partidos: [], curso: cursoVacio(), videos: [], etiquetas: ETIQUETAS.map((x) => ({ ...x })), modelo: {}, enviados: [], avisosOff: [],
-  id: nuevoId(), principios: [], planes: [], semanas: [], creador: { turnos: [], tareas: [] },
+  id: nuevoId(), principios: [], planes: [], semanas: [], creador: { turnos: [], tareas: [] }, gestiones: [], repasos: [],
 });

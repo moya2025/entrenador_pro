@@ -17,7 +17,7 @@ DISP = {
     'android': dict(viewport=dict(width=1280, height=800), device_scale_factor=1, has_touch=True, is_mobile=True),
     'chico': dict(viewport=dict(width=320, height=640), device_scale_factor=2, has_touch=True, is_mobile=True),
 }
-PANT = ['inicio', 'equipo', 'equipo-mio', 'equipo-modelo', 'equipos', 'copia', 'seguimiento', 'persona', 'comunicar', 'charlas', 'mensajes', 'semana', 'sesiones', 'sesion', 'creador', 'creadas', 'disenador', 'tareas-base', 'tarea', 'porteros', 'jugadas', 'jugada-j-contra', 'jugada3d', 'partidos', 'partidos-minutos', 'partido', 'planes', 'plan', 'lamina', 'video', 'analisis', 'informes', 'curso', 'biblioteca', 'biblioteca-fuentes', 'asistente', 'propuestas', 'avisos', 'motores', 'conexion', 'instalar', 'campo']
+PANT = ['inicio', 'equipo', 'equipo-mio', 'equipo-modelo', 'equipos', 'copia', 'seguimiento', 'persona', 'comunicar', 'charlas', 'mensajes', 'semana', 'sesiones', 'sesion', 'creador', 'creadas', 'disenador', 'tareas-base', 'tarea', 'porteros', 'jugadas', 'jugada-j-contra', 'jugada3d', 'partidos', 'partidos-minutos', 'partido', 'planes', 'plan', 'lamina', 'video', 'analisis', 'informes', 'curso', 'biblioteca', 'biblioteca-fuentes', 'asistente', 'propuestas', 'avisos', 'motores', 'conexion', 'instalar', 'conocer', 'gestiones', 'revision', 'programa', 'material', 'campo']
 
 with sync_playwright() as p:
     nav = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -66,6 +66,16 @@ with sync_playwright() as p:
     ds = pg.locator('.plantilla .dor').all_inner_texts(); ok(len(set(ds)) == 4, f'sin dorsales repetidos {ds}')
     pg.goto(URL + '#inicio'); pg.get_by_role('link', name='Montar la sesión de hoy').click(); pg.wait_for_selector('article .tanteo')
     mins = sum(int(x.strip("'")) for x in pg.locator('article .tanteo').all_inner_texts()); ok(mins == 75, f'la sesión montada suma {mins}')
+
+    # Programa, material, conocer, gestiones, convocatoria y compañero
+    pg.goto(URL + '#equipo-mio'); pg.get_by_label('Categoría').select_option('juvenil'); pg.goto(URL + '#programa'); pg.get_by_role('button', name='Preparar las ocho sesiones').click(); ok(pg.get_by_role('link', name='Abrir la sesión').count() == 8, 'el programa reparte ocho sesiones')
+    pg.get_by_role('link', name='Abrir la sesión').nth(1).click(); pg.wait_for_selector('.guion'); t = pg.inner_text('main'); ok('En qué fijarte' in t and 'Organización:' in t and 'Qué llevar' in t, 'la sesión trae charla, qué mirar, organización y material')
+    pg.goto(URL + '#material'); pg.get_by_label('Miniporterías').fill('1'); ok('Te falta' in pg.inner_text('main'), 'avisa del material que falta')
+    pg.goto(URL + '#conocer'); pg.get_by_role('button', name='Destaca').first.click(); ok(pg.get_by_role('button', name='Destaca').first.get_attribute('aria-pressed') == 'true', 'se valora con un toque')
+    pg.goto(URL + '#gestiones'); pg.get_by_role('button', name='Añadir la lista de llegada').click(); ok(pg.locator('.gest').count() >= 15, 'carga la lista de llegada'); pg.locator('.gest input[type=checkbox]').first.click(); ok('Ver las 1 hechas' in pg.inner_text('main'), 'marca una gestión')
+    pg.goto(URL + '#partidos'); pg.get_by_role('button', name='Preparar un partido').click(); pg.wait_for_selector('.conf'); pg.locator('.conf button').first.click(); ok('1 de 4 vienen' in pg.inner_text('main'), 'apunta quién viene'); ok('wa.me' in pg.get_by_role('link', name='Abrir en WhatsApp').get_attribute('href'), 'el aviso sale para WhatsApp')
+    pg.goto(URL + '#inicio'); pg.get_by_role('button', name='Pregúntame').click(); pg.get_by_role('button', name='¿Qué material necesito?').click(); pg.wait_for_selector('dialog .agente'); ok('balones' in pg.inner_text('dialog .agente'), 'el compañero contesta desde cualquier pantalla')
+    pg.locator('dialog textarea').fill('Recuérdame pedir los petos el jueves'); pg.get_by_role('button', name='Enviar', exact=True).click(); pg.locator('dialog').get_by_role('button', name='Aprobar').click(); pg.wait_for_timeout(200); pg.get_by_role('button', name='Cerrar').first.click(); pg.goto(URL + '#gestiones'); ok('Pedir los petos' in pg.inner_text('main'), 'lo que apruebas se apunta')
 
     # Pizarra: añadir, dibujar, mover, borrar
     pg.goto(URL + '#disenador'); pg.get_by_role('button', name='Dibujar una tarea').click(); pg.wait_for_selector('.piz:not(.mini)'); pg.locator('.piz:not(.mini)').evaluate('e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-240)')
@@ -127,7 +137,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Quién decide').click(); pg.get_by_label('PIN de 4 a 8 cifras').fill('4821'); pg.get_by_role('button', name='Activar el PIN').click(); pg.wait_for_selector('text=PIN activado.')
     pg.get_by_role('button', name=re.compile('^Propuestas')).click(); pg.get_by_role('button', name='Aprobar').first.click(); pg.get_by_label('PIN').fill('1111'); pg.get_by_role('button', name='Firmar').click(); pg.wait_for_selector('text=El PIN no es correcto'); ok(dur() == antes, 'un PIN equivocado no aprueba')
     pg.wait_for_timeout(2100); pg.get_by_label('PIN').fill('4821'); pg.get_by_role('button', name='Firmar').click(); pg.wait_for_timeout(500); ok(dur() == 80, 'con el PIN, se aplica')
-    pg.get_by_role('button', name='Historial').click(); pg.get_by_role('button', name='Deshacer', exact=True).click(); pg.get_by_label('PIN').fill('4821'); pg.get_by_role('button', name='Firmar').click(); pg.wait_for_timeout(500); ok(dur() == antes, 'y se puede deshacer')
+    pg.get_by_role('button', name='Historial').click(); pg.get_by_role('button', name='Deshacer', exact=True).first.click(); pg.get_by_label('PIN').fill('4821'); pg.get_by_role('button', name='Firmar').click(); pg.wait_for_timeout(500); ok(dur() == antes, 'y se puede deshacer')
     pg.goto(URL + '#biblioteca-fuentes'); pg.get_by_role('button', name='Escribir un apunte').click(); pg.get_by_label('Título').fill('Saque de puerta en nuestro club'); pg.locator('dialog textarea').fill('Siempre en corto al central izquierdo.'); pg.get_by_label('De dónde sale').fill('Reunión del club'); pg.get_by_role('button', name='Guardar apunte').click()
     pg.goto(URL + '#asistente'); pg.get_by_label('Tu mensaje').fill('¿Cómo hacemos el saque de puerta en el club?'); pg.get_by_role('button', name='Enviar').click(); pg.wait_for_timeout(300); ok('Reunión del club' in pg.inner_text('.charla'), 'responde con tus apuntes y los cita')
 

@@ -1,6 +1,6 @@
 // Cálculos de partido. Sin IA y con pruebas.
 import { nuevoId, type Categoria, type Estado, type EventoP, type Partido } from './modelo';
-import { iso, semana, type DiaSemana } from './reglas';
+import { enTexto, iso, semana, type DiaSemana } from './reglas';
 import { SISTEMAS } from './tactica';
 
 /** Formato habitual por categoría. Cada federación puede variar: se cambia en el partido. */
@@ -10,7 +10,7 @@ export const FORMATO: Record<Categoria, { partes: number; minutos: number; siste
 };
 export function partidoNuevo(e: Estado, fecha: string): Partido {
   const f = FORMATO[e.equipo.categoria], pueden = e.jugadores.filter((j) => j.estado === 'disponible' || j.estado === 'tocado');
-  return { id: nuevoId(), fecha, hora: '11:00', rival: e.equipo.rival, casa: true, tipo: 'liga', lugar: '', cesped: 'artificial', clima: '', equipacion: '', partes: f.partes, minutos: f.minutos, minimo: Math.round(f.partes * f.minutos / 3), sistema: f.sistema, convocados: pueden.map((j) => j.id), motivos: {}, once: {}, capitan: '', arbitro: '', eventos: [], parte: 1, estado: 'previo', ini: null, acum: 0, duraciones: [], plan: '', charla: '', notas: '', prioridades: ['', '', ''], jugadas: [] };
+  return { id: nuevoId(), fecha, hora: '11:00', rival: e.equipo.rival, casa: true, tipo: 'liga', lugar: '', cesped: 'artificial', clima: '', equipacion: '', partes: f.partes, minutos: f.minutos, minimo: Math.round(f.partes * f.minutos / 3), sistema: e.equipo.sistema && SISTEMAS[e.equipo.sistema]?.tam === SISTEMAS[f.sistema].tam ? e.equipo.sistema : f.sistema, convocados: pueden.map((j) => j.id), motivos: {}, once: {}, capitan: '', arbitro: '', eventos: [], parte: 1, estado: 'previo', ini: null, acum: 0, duraciones: [], plan: '', charla: '', notas: '', prioridades: ['', '', ''], jugadas: [] };
 }
 
 /** Segundos jugados en la parte actual. */
@@ -62,25 +62,29 @@ export function revisarConvocatoria(e: Estado, p: Partido): string[] {
   for (const id of p.convocados) { const j = e.jugadores.find((x) => x.id === id); if (j?.estado === 'lesionado' || j?.estado === 'ausente') r.push(`${de(id)} está ${j.estado}.`); if (j?.estado === 'tocado') r.push(`${de(id)} tiene molestias: pregunta antes.`); }
   const ant = e.partidos.filter((x) => x.estado === 'acabado' && x.tipo === p.tipo && x.fecha < p.fecha).sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
   for (const ev of ant?.eventos ?? []) if (ev.tipo === 'roja' && ev.jug && p.convocados.includes(ev.jug)) r.push(`${de(ev.jug)} vio la roja en el último partido: comprueba si cumple sanción.`);
+  if (!p.hora) r.push('Falta la hora del partido: confírmala con el club o en la federación.');
   if (p.convocados.length < tope) r.push(`Hay ${p.convocados.length} convocados y hacen falta ${tope}.`);
   if (p.convocados.length && !p.convocados.some((id) => e.jugadores.find((j) => j.id === id)?.puesto === 'Portero')) r.push('No has convocado a ningún portero.');
   const n = Object.values(p.once).filter(Boolean).length; if (n && n < tope) r.push(`Al once le faltan ${tope - n}.`);
   for (const id of Object.values(p.once)) if (id && !p.convocados.includes(id)) r.push(`${de(id)} está en el once y no en la lista.`);
   return r;
 }
-const cerca: Record<string, string[]> = { '1': ['Portero'], '2': ['Lateral derecho', 'Extremo derecho'], '3': ['Lateral izquierdo', 'Extremo izquierdo'], '4': ['Central', 'Pivote'], '5': ['Central', 'Pivote'], '6': ['Pivote', 'Interior', 'Central'], '7': ['Extremo derecho', 'Interior', 'Mediapunta'], '8': ['Interior', 'Pivote', 'Mediapunta'], '9': ['Delantero', 'Mediapunta'], '10': ['Mediapunta', 'Interior', 'Delantero'], '11': ['Extremo izquierdo', 'Interior', 'Mediapunta'] };
-/** Once de partida por puesto. Entre iguales, primero quien menos minutos acumula. */
-export function proponerOnce(e: Estado, p: Partido): Record<string, string> {
-  const min = Object.fromEntries(temporada(e).filas.map((f) => [f.id, f.min])), libres = e.jugadores.filter((j) => p.convocados.includes(j.id)), r: Record<string, string> = {}, ns = (SISTEMAS[p.sistema] ?? SISTEMAS['1-4-3-3']).p.map((x) => String(x[0]));
-  const saca = (f: (j: (typeof libres)[number]) => boolean) => { const c = libres.filter(f).sort((a, b) => (min[a.id] ?? 0) - (min[b.id] ?? 0) || a.dorsal - b.dorsal)[0]; if (c) libres.splice(libres.indexOf(c), 1); return c?.id; };
-  for (let k = 0; k < 3; k++) for (const n of ns) if (!r[n] && cerca[n]?.[k]) { const id = saca((j) => j.puesto === cerca[n][k]); if (id) r[n] = id; }
-  for (const n of ns) if (!r[n]) { const id = saca((j) => j.puesto !== 'Portero' || n === '1'); if (id) r[n] = id; }
-  return r;
+/** «a las 12:00», o que aún no se sabe. */
+export const aLas = (p: Pick<Partido, 'hora'>) => (p.hora ? `a las ${p.hora}` : 'con la hora por confirmar');
+/** La hora de llegada: la que pongas o una hora antes. */
+export const quedada = (p: Partido) => { if (p.quedada || !p.hora) return p.quedada ?? ''; const [h, m] = p.hora.split(':').map(Number), t = Math.max(0, h * 60 + m - 60); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const linea = (e: Estado, ids: string[]) => ids.map((id) => e.jugadores.find((j) => j.id === id)).filter((j) => !!j).sort((a, b) => a.dorsal - b.dorsal).map((j) => `${j.dorsal}${j.nombre ? ` ${j.nombre}` : ''}`);
+/** Aviso de convocatoria listo para el grupo. */
+export function textoConvocatoria(e: Estado, p: Partido): string {
+  const q = e.equipo;
+  return [`CONVOCATORIA. ${q.nombre}`, '', `${p.casa ? 'Contra' : 'En el campo de'} ${p.rival || '[rival]'}`, `${enTexto(p.fecha).replace(/^./, (c) => c.toUpperCase())}, ${aLas(p)}`, `Llegada: ${quedada(p) || '[hora]'}`, `Campo: ${p.lugar || '[campo]'}`, ...(p.equipacion ? [`Ropa: ${p.equipacion}`] : []), '', 'Convocados:', ...(linea(e, p.convocados).length ? linea(e, p.convocados) : ['[lista]']), '', 'Contestad hoy: VOY o NO PUEDO. Traed agua, espinilleras y las botas para ese césped.', ...(q.entrenador ? ['', q.entrenador] : [])].join('\n');
 }
+export const confirman = (p: Partido) => { const c = p.confirma ?? {}, de = (k: string) => p.convocados.filter((id) => c[id] === k); return { si: de('si'), no: de('no'), duda: de('duda'), falta: p.convocados.filter((id) => !c[id]) }; };
+export const textoRecordatorio = (e: Estado, p: Partido) => `Me falta saber si venís ${p.rival ? `contra ${p.rival}` : 'al partido'} el ${enTexto(p.fecha)}.${quedada(p) ? ` Llegada a las ${quedada(p)}.` : ''}\n\n${linea(e, [...confirman(p).falta, ...confirman(p).duda]).join('\n')}\n\nContestad hoy, por favor. Si no podéis, no pasa nada: necesito saberlo para avisar a otro.`;
 export const proximo = (e: Pick<Estado, 'partidos'>, hoy: string) => e.partidos.filter((p) => p.estado !== 'acabado' && p.fecha >= hoy).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))[0];
 /** La semana, con los partidos reales por encima del día habitual. */
 export function semanaDe(e: Pick<Estado, 'equipo' | 'partidos'>, d: Date): DiaSemana[] {
-  const s = semana(e.equipo, d), hay = e.partidos.filter((p) => s.some((x) => x.fecha === p.fecha));
-  return s.map((x) => { const p = hay.find((y) => y.fecha === x.fecha); if (p) return { ...x, tipo: 'partido', carga: 100, foco: `${p.rival ? `Contra ${p.rival}` : 'Partido'}`, momentos: ['partido'] }; return x.tipo === 'partido' && hay.length ? { ...x, tipo: 'descanso', carga: 0, foco: 'Descanso', momentos: [] } : x; });
+  const s = semana(e.equipo, d), cargado = e.partidos.filter((p) => p.estado === 'previo').length > 2, hay = e.partidos.filter((p) => s.some((x) => x.fecha === p.fecha));
+  return s.map((x) => { const p = hay.find((y) => y.fecha === x.fecha); if (p) return { ...x, tipo: 'partido', carga: 100, foco: `${p.rival ? `Contra ${p.rival}` : 'Partido'}`, momentos: ['partido'] }; return x.tipo === 'partido' && (hay.length || cargado) ? { ...x, tipo: 'descanso', carga: 0, foco: 'Descanso', momentos: [] } : x; });
 }
 export const hoyIso = () => iso(new Date());

@@ -7,7 +7,8 @@ import { adaptar, contexto, leerEncargo, md, retocar, traer, vestir } from '../s
 import { estadoEjemplo } from '../src/ejemplo';
 import { comprobarTarea, leerCreador, leerInformeV, leerPlan, leerRetoque, leerSemana, leerSesion } from '../src/ia/trabajos';
 import { edadDe, estadoInicial, type Partido } from '../src/modelo';
-import { arbitros, justos, marcador, minutosDe, partidoNuevo, proponerOnce, temporada } from '../src/partidos';
+import { arbitros, justos, marcador, minutosDe, partidoNuevo, temporada } from '../src/partidos';
+import { proponerOnce } from '../src/perfil';
 import { planBase, planNuevo, planTexto } from '../src/planes';
 import { deIso, iso, jugadoresDe, lunesDe, minutosDe as dura, suma } from '../src/reglas';
 import { charlaBase, CUANDO, datosDe, duraCharla, guionBase, senales, TEMAS, type Cuando, type Tema } from '../src/seguimiento';

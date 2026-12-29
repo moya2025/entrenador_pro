@@ -7,7 +7,7 @@ import { DOCUMENTOS, ENTREVISTAS, FISICO, FUENTE_LICENCIAS, JUEGO, LICENCIAS, PS
 
 const Fichas = ({ xs }: { xs: Ficha[] }) => <div>{xs.map((f) => <details className="g" key={f.id}><summary><span><h3>{f.t}</h3><span className="suave">{f.idea}</span></span></summary><div><ul>{f.puntos.map((p) => <li key={p}>{p}</li>)}</ul>{f.ojo && <p className="caja amar" style={{ padding: '10px 14px' }}><strong>Ojo:</strong> {f.ojo}</p>}<Enlaces xs={f.fuentes} />{!f.fuentes.length && <p className="nota">Práctica habitual entre entrenadores, sin una fuente concreta.</p>}</div></details>)}</div>;
 
-export function Biblioteca({ v: ini }: { v?: 'apr' }) {
+export function Biblioteca({ v: ini }: { v?: 'apr' | 'jue' }) {
   const [v, pon] = useState<'lic' | 'fis' | 'psi' | 'jue' | 'ent' | 'doc' | 'apr'>(ini ?? 'lic'), mia = useEstado((e) => e.equipo.licencia), [l, cual] = useState(mia), L = LICENCIAS.find((x) => x.id === l)!;
   return <><h1>{{ lic: 'Tu camino de la C a la Pro', fis: 'Preparación física', psi: 'Psicología para el campo', jue: 'Entender el juego', ent: 'Lo que cuentan otros entrenadores', doc: 'Manuales y documentos', apr: 'De dónde aprende' }[v]}</h1>
     <Pestanas xs={{ lic: 'Licencias', fis: 'Físico', psi: 'Psicología', jue: 'Juego', ent: 'Entrevistas', doc: 'Documentos', apr: 'De dónde aprende' }} v={v} pon={pon} />

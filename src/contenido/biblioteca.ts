@@ -94,6 +94,22 @@ export const PSICO: Ficha[] = [
 ];
 
 export const JUEGO: Ficha[] = [
+  { id: 'ju-bloque', t: 'Defender juntos: el bloque', idea: 'Proteger el centro, moverse a la vez y saltar solo con una señal.',
+    puntos: ['Primero el centro: que el camino fácil sea la banda.', 'El más cercano sale; los de al lado cubren y el lado contrario cierra.', 'Señales para saltar: control malo, pase atrás o rival mirando a su portería.', 'Si uno sale solo, no es presión: es un hueco.', 'Practícalo primero sin rival, con conos de colores, y luego en 6 contra 6 y 8 contra 8.'], ojo: 'La paciencia también defiende. No hay que robar en cada pase.',
+    fuentes: [{ t: 'FIFA: cerrar el centro en 1-4-4-2, sub-19 del NEC', u: 'https://www.fifatrainingcentre.com/en/practice/elite-sessions/clubs-and-academies/dutch-academies/nec-nijmegen-u19-denying-central-progression-in-a-4-4-2-versus-a-4-3-3.php' }, { t: 'FIFA: bases del bloque medio, S. Chiba', u: 'https://www.fifatrainingcentre.com/en/practice/elite-sessions/out-of-possession/chiba_said-defending-in-a-mid-block.php' }] },
+  { id: 'ju-hombre', t: 'Hombre a hombre o en zona', idea: 'El hombre da claridad y duelo. La zona da ayudas. Casi todos los equipos mezclan.',
+    puntos: ['A favor del hombre: cada uno sabe a quién tiene, y el rival juega incómodo.', 'En contra: un fallo deja una ocasión y el rival te mueve donde quiere.', 'Mezcla sencilla: zona en el bloque y al hombre cuando el rival entra en la tuya.', 'Al hombre en todo el campo, solo en momentos concretos y con un jugador libre detrás.', 'Mixta: uno sigue a su mejor jugador y el resto guarda su sitio.', 'Seguir o entregar la marca se decide con la voz: «¡mío!» o «¡tuyo!».'], ojo: 'Si acabas de coger al equipo, enseña antes las coberturas.',
+    fuentes: [{ t: 'Manual juvenil de CONMEBOL', u: 'https://www.conmebol.com/wp-content/uploads/2022/01/Manual-Juvenil-Esp.pdf' }] },
+  { id: 'ju-tr-def', t: 'Transición defensiva: apretar o volver', idea: 'Solo hay dos respuestas al perderla, y todos dan la misma.',
+    puntos: ['Con dos cerca del balón: apretar enseguida para que no levante la cabeza.', 'Si están lejos: correr hacia nuestra portería por el centro y colocarse.', 'El primero frena, no se tira.', 'Una palabra para cada respuesta y que la griten ellos.', 'En la tarea, cuenta los segundos en alto.'], ojo: 'Protestar o lamentarse cuesta tres segundos.',
+    fuentes: [{ t: 'FIFA: recuperar la forma, A. Idrissi', u: 'https://www.fifatrainingcentre.com/en/practice/elite-sessions/transition-to-defending/defensive-transitions.php' }, { t: 'FIFA: presión tras pérdida', u: 'https://www.fifatrainingcentre.com/en/practice/elite-sessions/transition-to-defending/counter-pressing.php' }] },
+  { id: 'ju-tr-of', t: 'Transición ofensiva: robar y salir', idea: 'Sacarla de donde se robó y llenar tres carriles antes de que se ordenen.',
+    puntos: ['Mirar antes de robar.', 'Primer pase lejos de la presión.', 'Uno por dentro con balón y dos por fuera, por delante.', 'Ocho o diez segundos para acabar; si no hay ventaja, conservar.', 'Dos se quedan siempre guardando.'],
+    fuentes: [{ t: 'FIFA: transición al ataque', u: 'https://fifatrainingcentre.com/en/practice/elite-sessions/transition-to-attacking/transition-into-attack.php' }, { t: 'Manual juvenil de CONMEBOL', u: 'https://www.conmebol.com/wp-content/uploads/2022/01/Manual-Juvenil-Esp.pdf' }] },
+  { id: 'ju-mitad', t: 'Coger un equipo a mitad de temporada', idea: 'Escuchar, ordenar y mejorar pocas cosas que se noten pronto.',
+    puntos: ['Primera semana: nombres, dos normas y una idea defensiva.', 'Todos empiezan de cero, y se nota en el reparto de minutos.', 'Sistema sencillo y estable: dos líneas de cuatro es lo más rápido de enseñar.', 'Balón parado en contra desde el segundo entrenamiento.', 'Habla con el anterior entrenador para tener hechos, no etiquetas.', 'Mide conductas: distancia entre líneas, reacción al perderla, goles a balón parado.'], ojo: 'Los resultados suelen moverse poco y por poco tiempo con el simple cambio. Lo que dura es el trabajo.', fuentes: [] },
+  { id: 'ju-material', t: 'Usar bien conos, petos y marcadores', idea: 'El material enseña cuando marca una decisión, no cuando decora.',
+    puntos: ['Color igual a decisión: una puerta, un lado, un compañero.', 'Marcadores planos donde se corre y conos donde hace falta ver de lejos.', 'Tercer color de peto para comodines o para el jugador clave.', 'Un marcador a la vista cambia la intensidad.', 'Monta el campo de la tarea siguiente al lado, no en el agua.'], fuentes: [] },
   { id: 'ju-arbitro', t: 'Reglas de trato con el árbitro', idea: 'Una voz por equipo y respeto desde el banquillo.',
     puntos: ['Con la norma de «solo el capitán», un único jugador puede acercarse.', 'El resto queda a 4 metros como mínimo.', 'Es opcional para cada competición y será obligatoria desde el 1 de julio de 2027.', 'Si no se identifica a quien falta desde el banquillo, la tarjeta es para el entrenador principal.'],
     fuentes: [{ t: 'IFAB: solo el capitán', u: 'https://theifab.com/laws/latest/only-the-captain' }, { t: 'Regla 5, 2026/27', u: 'https://www.thefa.com/-/media/files/thefaportal/governance-docs/laws-of-the-game/2026-27/law-5---the-referee.ashx' }] },
@@ -138,6 +154,8 @@ export const ENTREVISTAS: { quien: string; rol: string; tema: string; idea: stri
 ];
 
 export const DOCUMENTOS: { t: string; de: string; u: string; leido: 'leído' | 'resumen' }[] = [
+  { t: 'Manual del entrenador juvenil', de: 'CONMEBOL', u: 'https://www.conmebol.com/wp-content/uploads/2022/01/Manual-Juvenil-Esp.pdf', leido: 'resumen' },
+  { t: 'Sesiones de defensa: NEC Nijmegen, bloque medio y transiciones', de: 'FIFA Training Centre', u: 'https://www.fifatrainingcentre.com/en/practice/elite-sessions/clubs-and-academies/dutch-academies/nec-nijmegen-home.php', leido: 'resumen' },
   { t: 'Licencias UEFA: C, B, A y Pro', de: 'UEFA', u: U.todas, leido: 'resumen' },
   { t: 'Convenio de formación de entrenadores 2025', de: 'UEFA', u: 'https://fmf.md/cdn/docs/UEFA Coaching Convention 2025.pdf', leido: 'resumen' },
   { t: 'Temario mínimo UEFA C 2025', de: 'UEFA', u: 'https://kff.kz/kk/download/68a466d68b266', leido: 'resumen' },

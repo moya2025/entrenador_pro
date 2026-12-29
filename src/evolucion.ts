@@ -2,7 +2,7 @@
 import { TAREAS_BASE } from './contenido/tareasBase';
 import { MOMENTOS, edadDe, nuevoId, type Ajustes, type Cambio, type Equipo, type Estado, type Inversa, type Momento, type Pin, type Propuesta, type Tarea } from './modelo';
 import { minutosDe as minutosDePartido } from './partidos';
-import { DIAS, iso, m2PorJugador, media, minutosDe, suma } from './reglas';
+import { DIAS, enTexto, iso, m2PorJugador, media, minutosDe, suma } from './reglas';
 
 /** Tus tareas primero. Una versión tuya de una tarea del banco sustituye a la original. */
 export const todas = (e: Estado): Tarea[] => { const mias = new Set(e.tareas.map((t) => t.id)); return [...e.tareas, ...TAREAS_BASE.filter((t) => !mias.has(t.id))]; };
@@ -35,6 +35,8 @@ export function sanear(c: Cambio): Cambio | null {
   if (c.tipo === 'frase') { const t = texto(c.t, 240); return t ? { tipo: 'frase', m: texto(c.m, 20) ?? 'inicio', t } : null; }
   if (c.tipo === 'saber') { const t = texto(c.t, 90), x = texto(c.texto, 6000); return t && x ? { tipo: 'saber', t, texto: x, fuente: texto(c.fuente, 160) ?? '' } : null; }
   if (c.tipo === 'mejora') { const t = texto(c.t, 500); return t ? { tipo: 'mejora', t } : null; }
+  if (c.tipo === 'gestion') { const t = texto(c.t, 200); return t ? { tipo: 'gestion', t, vence: /^\d{4}-\d\d-\d\d$/.test(c.vence) ? c.vence : '' } : null; }
+  if (c.tipo === 'sesion') { const bloques = (Array.isArray(c.bloques) ? c.bloques : []).slice(0, 7).flatMap((b) => { const m = entre(b?.minutos, 4, 45); return typeof b?.id === 'string' && m ? [{ id: b.id, minutos: m }] : []; }); return /^\d{4}-\d\d-\d\d$/.test(c.fecha) && bloques.length ? { tipo: 'sesion', fecha: c.fecha, objetivo: texto(c.objetivo, 120) ?? 'Sesión', bloques } : null; }
   return c.tipo === 'tarea' || c.tipo === 'jugada' ? c : null;
 }
 
@@ -54,6 +56,8 @@ function aplicar(e: Estado, p: Propuesta): { e: Estado; inversa: Inversa } | nul
   if (c.tipo === 'jugada') return { e: { ...e, jugadas: pon(e.jugadas, c.jugada) }, inversa: { lista: { en: 'jugadas', id: c.jugada.id, previo: null } } };
   if (c.tipo === 'frase') return { e: { ...e, frasesPropias: pon(e.frasesPropias, { id: p.id, m: c.m, t: c.t }) }, inversa: { lista: { en: 'frasesPropias', id: p.id, previo: null } } };
   if (c.tipo === 'saber') return { e: { ...e, saberes: pon(e.saberes, { id: p.id, t: c.t, texto: c.texto, fuente: c.fuente }) }, inversa: { lista: { en: 'saberes', id: p.id, previo: null } } };
+  if (c.tipo === 'gestion') return { e: { ...e, gestiones: pon(e.gestiones, { id: p.id, t: c.t, grupo: 'Equipo', vence: c.vence, hecho: false, nota: '' }) }, inversa: { lista: { en: 'gestiones', id: p.id, previo: null } } };
+  if (c.tipo === 'sesion') { const ts = todas(e), bs = c.bloques.flatMap((b) => { const t = ts.find((x) => x.id === b.id); return t ? [{ id: nuevoId(), titulo: t.titulo, minutos: b.minutos, tareaId: t.id }] : []; }), ya = e.sesiones.find((s) => s.fecha === c.fecha); if (!bs.length || ya?.hecha) return null; const id = ya?.id ?? p.id; return { e: { ...e, sesiones: pon(e.sesiones, { id, fecha: c.fecha, hora: e.equipo.hora, objetivo: c.objetivo, bloques: bs, hecha: false, faltan: [], notas: [], valor: {}, rpe: {} }) }, inversa: { lista: { en: 'sesiones', id, previo: ya ?? null } } }; }
   return { e: { ...e, mejoras: pon(e.mejoras, { id: p.id, t: c.t, porque: p.porque }) }, inversa: { lista: { en: 'mejoras', id: p.id, previo: null } } };
 }
 
@@ -89,6 +93,8 @@ export function comparar(e: Estado, c: Cambio): { que: string; antes: string; de
   if (s.tipo === 'saber') return [{ que: 'Apunte nuevo', antes: '', despues: `${s.t}: ${s.texto.slice(0, 220)}` }];
   if (s.tipo === 'tarea') return [{ que: 'Tarea nueva', antes: '', despues: `${s.tarea.titulo}. ${s.tarea.reglas}` }];
   if (s.tipo === 'jugada') return [{ que: 'Jugada nueva', antes: '', despues: `${s.jugada.titulo}, en ${s.jugada.pasos.length} pasos` }];
+  if (s.tipo === 'gestion') return [{ que: 'Gestión nueva', antes: '', despues: `${s.t}${s.vence ? ` (${enTexto(s.vence)})` : ''}` }];
+  if (s.tipo === 'sesion') { const ya = e.sesiones.find((x) => x.fecha === s.fecha), tx = (xs: { t: string; m: number }[]) => xs.map((x) => `${x.t}, ${x.m}'`).join(' · '); return [{ que: `Sesión del ${enTexto(s.fecha)}`, antes: ya ? `${ya.objetivo}: ${tx(ya.bloques.map((b) => ({ t: b.titulo, m: b.minutos })))}` : '', despues: `${s.objetivo}: ${tx(s.bloques.map((b) => ({ t: todas(e).find((t) => t.id === b.id)?.titulo ?? '', m: b.minutos })).filter((x) => x.t))}` }]; }
   return [{ que: 'Para programar', antes: '', despues: s.t }];
 }
 

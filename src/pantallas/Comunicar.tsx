@@ -9,7 +9,7 @@ import { sistemaCharla } from '../ia/trabajos';
 import { edadDe, nuevoId, type Estado } from '../modelo';
 import { charlaBase, CUANDO, duraCharla, type Cuando } from '../seguimiento';
 import { DIAS, enTexto, iso } from '../reglas';
-import { proximo, semanaDe } from '../partidos';
+import { aLas, proximo, semanaDe } from '../partidos';
 import { enviarCorreo, usarPuente } from '../puente';
 import { MejorarMensaje } from './Motores';
 
@@ -44,7 +44,7 @@ function Pedir() {
 
 const rellena = (t: string, e: Estado) => {
   const q = e.equipo, s = semanaDe(e, new Date()), p = s.find((d) => d.tipo === 'partido'), hoy = iso(new Date()), par = proximo(e, hoy);
-  const v: Record<string, string> = { equipo: q.nombre, entrenador: q.entrenador || '[tu nombre]', rival: par?.rival || q.rival || '[rival]', dia: par ? `${enTexto(par.fecha)} a las ${par.hora}` : p && p.fecha >= hoy ? enTexto(p.fecha) : '[día]', hora: q.hora, dias: q.dias.map((d) => DIAS[d].toLowerCase()).join(', '), convocados: e.jugadores.filter((j) => (par ? par.convocados.includes(j.id) : j.estado === 'disponible')).map((j) => `${j.dorsal} ${j.nombre}`).join('\n') || '[jugadores]', objetivo: e.sesiones.filter((x) => s.some((d) => d.fecha === x.fecha)).map((x) => x.objetivo.toLowerCase()).join(', ') || '[objetivo]' };
+  const v: Record<string, string> = { equipo: q.nombre, entrenador: q.entrenador || '[tu nombre]', rival: par?.rival || q.rival || '[rival]', dia: par ? `${enTexto(par.fecha)} ${aLas(par)}` : p && p.fecha >= hoy ? enTexto(p.fecha) : '[día]', hora: q.hora, dias: q.dias.map((d) => DIAS[d].toLowerCase()).join(', '), convocados: e.jugadores.filter((j) => (par ? par.convocados.includes(j.id) : j.estado === 'disponible')).map((j) => `${j.dorsal} ${j.nombre}`).join('\n') || '[jugadores]', objetivo: e.sesiones.filter((x) => s.some((d) => d.fecha === x.fecha)).map((x) => x.objetivo.toLowerCase()).join(', ') || '[objetivo]' };
   if (par?.lugar) t = t.replace('Campo: \n', `Campo: ${par.lugar}\n`);
   return t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `[${k}]`);
 };

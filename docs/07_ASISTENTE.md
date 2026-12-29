@@ -37,6 +37,12 @@ Solo una lista cerrada: duración, días, hora, partido, contenido por día, rep
 
 **No puede cambiar su propio código.** Lo que exige programar se guarda en «Mejoras por programar» y se lleva a GitHub, donde también decides tú.
 
+También puede rehacer una sesión que aún no has dado y apuntar una gestión. Pasa por la misma aprobación.
+
+## El botón «Pregúntame»
+
+Está en todas las pantallas. Las preguntas sobre tu día (sesión, material, partido, once, gestiones, semana) se contestan con tus datos, al momento y sin conexión. Lo demás va a la biblioteca o, si hay una IA conectada, a ella, con la pantalla abierta, el programa y la plantilla por dorsal. Puede dictarse y contestar en voz alta si lo activas.
+
 ## Quién decide
 
 - El propietario aprueba y nombra delegados. Un delegado aprueba, pero no nombra a otros.

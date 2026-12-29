@@ -1,7 +1,10 @@
 // El asistente. Sin IA entiende órdenes sencillas y busca en la biblioteca; con IA, conversa y propone.
 import { proponerDeDatos, propuesta, resumen, sanear, todas } from '../evolucion';
 import { MOMENTOS, type Cambio, type Estado, type Momento, type Propuesta } from '../modelo';
-import { DIAS } from '../reglas';
+import { DIAS, enTexto, iso } from '../reglas';
+import { contexto, cuentaGestiones, cuentaOnce, cuentaPartido, cuentaSemana, cuentaSesion, gente, siguiente } from '../companero';
+import { enPalabras, falta, IDEAS, materialSesion } from '../material';
+import { proximo } from '../partidos';
 import { buscar, type Trozo } from '../saber';
 import { jugadaDe, SISTEMAS, type Receta } from '../tactica';
 import { MOMENTOS_FRASE } from '../contenido/frases';
@@ -9,14 +12,37 @@ import { comprobarTarea } from './trabajos';
 import { cambiar, ver } from '../almacen';
 import { activa, consultar } from './conexion';
 
-export interface Respuesta { t: string; fuentes?: { t: string; u?: string }[]; propuestas: Propuesta[]; deDatos?: boolean }
+export interface Respuesta { t: string; fuentes?: { t: string; u?: string }[]; propuestas: Propuesta[]; deDatos?: boolean; ir?: { t: string; h: string }[] }
 const llano = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const dias = (s: string) => DIAS.map((d, i) => (new RegExp(`\\b${llano(d).replace(/s$/, '')}s?\\b`).test(s) ? i : -1)).filter((i) => i >= 0);
 const citar = (xs: Trozo[]) => [...new Map(xs.flatMap((x) => (x.f.length ? x.f : [{ t: x.t }])).map((f) => [f.u ?? f.t, f])).values()].slice(0, 4);
 
+const dentroDe = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+/** De qué día habla: hoy, mañana o el próximo martes. */
+export function queDia(s: string): string { if (/\bmanana\b/.test(s) && !/por la manana/.test(s)) return dentroDe(1); if (/\bhoy\b/.test(s)) return dentroDe(0); const d = dias(s)[0]; if (d === undefined) return ''; return dentroDe((d - (new Date().getDay() + 6) % 7 + 7) % 7); }
+/** Preguntas sobre tu día a día. Salen de tus datos: ni IA ni conexión. */
+function deMiDia(e: Estado, q: string, s: string, pantalla: string): Respuesta | null {
+  const di = (t: string, ir: Respuesta['ir'] = []): Respuesta => ({ t, ir, propuestas: [] }), pregunta = /\?|^(que|cual|cuando|con quien|contra|quien|cuant|dime|cuentame|como|a que|ensename|leeme|repasa)/.test(s.trim());
+  const rec = q.match(/^\s*(?:recu[eé]rdame|ap[uú]ntame (?:como )?(?:gesti[oó]n|pendiente|tarea)?|tengo que)\s*:?\s*(?:que\s+)?([\s\S]{4,})/i);
+  if (rec) { const v = queDia(s), t = rec[1].replace(/\s*(?:el|para el|este|antes del)?\s*(?:pr[oó]ximo\s+)?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|mañana|hoy)\s*[.!]?\s*$/i, '').trim(); return { t: 'Lo apunto en Gestiones si me das el visto bueno.', propuestas: [propuesta({ titulo: 'Apuntar una gestión', porque: 'Me lo has pedido tú.', cambio: { tipo: 'gestion', t: (t || rec[1]).replace(/^./, (c) => c.toUpperCase()), vence: v }, origen: 'tu' })] }; }
+  if (!pregunta) return null;
+  const f = queDia(s), ses = pantalla.startsWith('sesion-') && /\b(esta|esto|aqui)\b/.test(s) ? e.sesiones.find((x) => x.fecha === pantalla.slice(7)) : f ? e.sesiones.find((x) => x.fecha === f) : siguiente(e);
+  if (/materia|llev|cono|peto|chino|pica|marcador|vallas/.test(s)) {
+    const i = IDEAS.find((x) => new RegExp(`\\b${x.id === 'mini' ? 'mini' : x.id}s?`).test(s) || (x.id === 'chino' && /marcadores|chinos/.test(s))); if (i && /idea|uso|usar|hago|hacer|sirve|aprovech/.test(s)) return di(`${i.t}. ${i.para}\n\n${i.ideas.map((x) => `- ${x}`).join('\n')}\n\nOjo: ${i.ojo}`, [{ t: 'Ver más ideas', h: '#material' }]);
+    if (ses) { const m = materialSesion(ses, todas(e), gente(e)), fa = falta(e, m); return di(`Para el ${enTexto(ses.fecha)}: ${enPalabras(m)}.${fa.length ? ` Te falta: ${fa.join('; ')}.` : ''}`, [{ t: 'Abrir la sesión', h: '#sesion-' + ses.fecha }, { t: 'Ideas con material', h: '#material' }]); }
+  }
+  if (/(entren|sesion|toca|trabaj)/.test(s) && !/como (se )?entren|cambiarias/.test(s) && (ses || f)) return ses ? di(cuentaSesion(e, ses), [{ t: 'Abrir la sesión', h: '#sesion-' + ses.fecha }]) : di(`No hay sesión para el ${enTexto(f)}.`, [{ t: 'Prepararla', h: '#sesion-' + f }]);
+  if (/(digo|decir|charla|hablo).*(hoy|martes|jueves|empezar|principio|sesion|entren)/.test(s) && ses?.guion) return di(`«${ses.guion.charla}»\n\nY al acabar: ${ses.guion.cierre}`, [{ t: 'Abrir la sesión', h: '#sesion-' + ses.fecha }]);
+  if (/alinea|\bonce\b|que sistema|quien juega|formacion/.test(s)) return di(cuentaOnce(e), [{ t: 'Conocer y alinear', h: '#conocer' }]);
+  if (/(proximo|siguiente|cuando|contra quien|domingo|donde).*(partid|jug)|contra quien|proximo rival|quien (viene|falta|ha contestado)/.test(s)) { const p = proximo(e, iso(new Date())); return di(cuentaPartido(e), p ? [{ t: 'Abrir el partido', h: '#partido-' + p.id }] : [{ t: 'Partidos', h: '#partidos' }]); }
+  if (/gestion|papeleo|pendiente|me falta|me queda/.test(s)) return di(cuentaGestiones(e), [{ t: 'Abrir gestiones', h: '#gestiones' }]);
+  if (/como (vamos|va|ha ido)|resumen|repaso|revision|semana/.test(s) && !/preparo|planific/.test(s)) return di(cuentaSemana(e), [{ t: 'Revisión semanal', h: '#revision' }]);
+  return null;
+}
 /** Respuesta sin motor de IA. */
-export function responderSinIA(e: Estado, q: string): Respuesta {
+export function responderSinIA(e: Estado, q: string, pantalla = ''): Respuesta {
   const s = llano(q), prop = (titulo: string, cambio: Cambio, t = 'He preparado el cambio. Mira el antes y el después, y decide.'): Respuesta => ({ t, propuestas: [propuesta({ titulo, porque: 'Me lo has pedido tú.', cambio, origen: 'tu' })] });
+  const mio = deMiDia(e, q, s, pantalla); if (mio) return mio;
   const apunte = q.match(/^\s*(?:apunta|recuerda|aprende|anota)(?: que)?\s*:?\s+([\s\S]{8,})/i);
   if (apunte) return prop('Aprender un apunte tuyo', { tipo: 'saber', t: apunte[1].split(/[.\n:]/)[0].slice(0, 70), texto: apunte[1], fuente: 'Escrito por ti' });
   const frase = q.match(/^\s*(?:añade|guarda|nueva)?\s*(?:la |una )?frase\s*:\s*([\s\S]{5,})/i);
@@ -45,9 +71,14 @@ export function responderSinIA(e: Estado, q: string): Respuesta {
   return { t: 'No he encontrado nada sobre eso en mis fuentes, y sin un motor de IA no improviso. Puedes enseñármelo: escribe «Apunta:» y el texto. O conecta un motor en «Elegir IA».', propuestas: [] };
 }
 
-export function sistemaAgente(e: Estado, q: string, filtra: (t: string) => string): { texto: string; xs: Trozo[] } {
+export function sistemaAgente(e: Estado, q: string, filtra: (t: string) => string, pantalla = 'inicio', voz = false): { texto: string; xs: Trozo[] } {
   const xs = buscar(e, q, 4);
-  return { xs, texto: `Eres el asistente de un entrenador de fútbol. Respondes en español, con frases cortas y concretas, como un segundo entrenador con experiencia.
+  return { xs, texto: `Eres el segundo entrenador de quien te habla: su compañero en el cuerpo técnico. Sabes de táctica, metodología, preparación física, psicología del grupo, gestión y reglamento. Respondes en español, con frases cortas y concretas.
+Cómo trabajas:
+- Partes de lo que tiene delante, de su próxima sesión y de su plantilla. Si dice «esto» o «esta tarea», se refiere a la pantalla abierta.
+- Das una recomendación clara y su motivo. Si hay riesgo en lo que pide, lo dices y ofreces una alternativa.
+- Para explicar un ejercicio: espacio, gente, material, regla, qué decir y cómo hacerlo más fácil o difícil.
+- Si te falta un dato que cambia la respuesta, haces una sola pregunta.${voz ? '\n- Te va a escuchar por el altavoz: máximo 90 palabras, sin listas ni símbolos.' : ''}
 Reglas:
 - Solo propones. Quien decide es el entrenador. Nunca digas que has cambiado algo.
 - Cada propuesta lleva un porqué concreto, apoyado en los datos o las fuentes de abajo. Si no tienes base, dilo.
@@ -63,9 +94,14 @@ Cambios posibles:
 {"tipo":"jugada","jugada":{"titulo":"","momento":"org_of","sistema":"1-4-3-3","rival":"1-4-4-2","nota":"","pasos":[{"t":"qué pasa","m":{"P6":[30,50],"R9":[34,42],"B":[31,50]}}]}}
 {"tipo":"frase","m":"${Object.keys(MOMENTOS_FRASE).join('|')}","t":""}
 {"tipo":"saber","t":"título","texto":"","fuente":""}
+{"tipo":"sesion","fecha":"2027-01-12","objetivo":"","bloques":[{"id":"id existente","minutos":15}]}  (sustituye la sesión de ese día)
+{"tipo":"gestion","t":"recado o papeleo","vence":"2027-01-12"}
 {"tipo":"mejora","t":"algo que exige programar"}
 Días: 0=Lunes … 6=Domingo. Momentos: ${Object.keys(MOMENTOS).join(', ')}. Sistemas: ${Object.keys(SISTEMAS).join(', ')}.
 En las jugadas, x va de 0 (portería propia) a 100 (rival); y, de 0 (izquierda) a 100 (derecha). P es propio, R rival y B el balón. Cada paso indica solo lo que se mueve. El balón va pegado a quien lo tiene.
+
+SU DÍA A DÍA
+${filtra(contexto(e, q, pantalla))}
 
 DATOS DEL EQUIPO
 ${filtra(resumen(e))}
@@ -86,8 +122,9 @@ function leerCambio(e: Estado, c: any): Cambio | null {
   }
   // Una propuesta sobre una tarea que no existe no sirve.
   if ((c.tipo === 'tareaCambio' || c.tipo === 'ocultar') && !todas(e).some((t) => t.id === c.id)) return null;
+  if (c.tipo === 'sesion') { const n = sanear(c as Cambio); return n?.tipo === 'sesion' && n.bloques.some((b) => todas(e).some((t) => t.id === b.id)) && !e.sesiones.some((s) => s.fecha === n.fecha && s.hecha) ? n : null; }
   if (c.tipo === 'ajustes' && c.datos) delete c.datos.mirar;
-  return ['equipo', 'ajustes', 'tareaCambio', 'ocultar', 'frase', 'saber', 'mejora'].includes(c.tipo) ? sanear(c as Cambio) : null;
+  return ['equipo', 'ajustes', 'tareaCambio', 'ocultar', 'frase', 'saber', 'gestion', 'mejora'].includes(c.tipo) ? sanear(c as Cambio) : null;
 }
 /** Lee la respuesta de la IA. Lo que no encaja en la lista cerrada de cambios se descarta. */
 export function leerRespuesta(e: Estado, bruto: string, xs: Trozo[]): Respuesta {

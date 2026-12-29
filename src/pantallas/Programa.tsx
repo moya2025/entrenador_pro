@@ -1,0 +1,31 @@
+import { useState } from 'react';
+import { cambiar, useEstado } from '../almacen';
+import { Imprimir } from '../componentes/ui';
+import { CRITERIO, PROGRAMA } from '../contenido/programa';
+import { gente } from '../companero';
+import { todas } from '../evolucion';
+import { COSAS, enPalabras, falta, IDEAS, materialSesion } from '../material';
+import { edadDe } from '../modelo';
+import { aplicarPrograma, enPrograma, fechasDe } from '../programa';
+import { DIAS, enTexto, iso } from '../reglas';
+
+const avisa = (t: string, d = false) => dispatchEvent(new CustomEvent('aviso', { detail: d ? { t, deshacer: true } : t }));
+export function Programa() {
+  const e = useEstado((x) => x), hoy = iso(new Date()), ya = enPrograma(e), [desde, pon] = useState(ya.find((s) => !s.hecha)?.fecha ?? hoy), [no, quita] = useState<string[]>([]), fs = fechasDe(e, desde || hoy, PROGRAMA.length, no), hechas = ya.filter((s) => s.hecha).length, chico = edadDe(e.equipo.categoria) < 13 || (e.equipo.modalidad ?? 'F11') !== 'F11';
+  return <div className="hoja-imp"><header className="titulo"><div><h1>Levantar un equipo a mitad de temporada</h1><p>Ocho sesiones completas, dibujadas y en orden: defensa en conjunto, transición defensiva, hombre a hombre y transición ofensiva.</p></div><Imprimir nombre="Programa" /></header>
+    {chico && <p className="caja amar" style={{ marginBottom: 18 }}>Está pensado para fútbol 11 y desde infantil. Para los más pequeños, prepara la semana desde <a href="#semana">Semana</a>.</p>}
+    <div className="cols"><section className="pila">{PROGRAMA.map((p, i) => { const s = ya.find((x) => x.guion?.n === p.n); return <article key={p.n} className="tarj pila"><div className="fila entre"><h2 style={{ flex: 1 }}><span className="num">{p.n}</span> {p.objetivo}</h2><span className="eti">{p.idea}</span></div><p className="suave">{s ? `${enTexto(s.fecha)}, a las ${s.hora}${s.hecha ? '. Hecha' : ''}` : fs[i] ? `Caería el ${enTexto(fs[i])}` : ''}</p><p>{p.porque}</p><p className="nota">{p.bloques.filter((b) => b.id).map((b) => todas(e).find((t) => t.id === b.id)?.titulo).join('. ')}.</p>{s && <div className="noimp"><a className="b p si" href={'#sesion-' + s.fecha}>Abrir la sesión</a></div>}</article>; })}</section>
+      <aside className="pila g"><section className="tarj pila noimp"><h2>{ya.length ? 'Mover las fechas' : 'Ponerlo en marcha'}</h2><p>{e.equipo.dias.length ? `Entrenáis ${e.equipo.dias.map((d) => DIAS[d].toLowerCase()).join(' y ')}, ${e.equipo.duracion} minutos.` : 'Elige antes tus días de entreno.'} <a href="#equipo-mio">Cambiar</a></p><label className="c">Primer día<input type="date" value={desde} onChange={(x) => { pon(x.target.value); quita([]); }} /></label>
+        <div className="pila" style={{ gap: 4 }}><strong>Sesiones</strong>{fs.map((f) => <div key={f} className="fila entre"><span>{enTexto(f)}</span><button className="b p" onClick={() => quita([...no, f])}>Ese día no</button></div>)}{!!no.length && <button className="b p" onClick={() => quita([])}>Recuperar los días quitados</button>}</div>
+        <button className="b si" disabled={!fs.length} onClick={() => { cambiar((x) => aplicarPrograma(x, desde || hoy, no), true); avisa(ya.length ? 'Fechas cambiadas' : `${fs.length} sesiones preparadas`, true); }}>{ya.length ? 'Volver a repartir' : 'Preparar las ocho sesiones'}</button><p className="nota">{hechas ? `Las ${hechas} ya hechas no se tocan. ` : ''}Sustituye lo que tengas sin hacer esos días. Se puede deshacer.</p></section>
+        <section className="caja pila"><h2>Con qué criterio</h2><ul>{CRITERIO.map((x) => <li key={x}>{x}</li>)}</ul><div className="noimp"><a className="b p" href="#biblioteca-juego">De dónde sale</a></div></section></aside></div></div>;
+}
+
+export function Material() {
+  const e = useEstado((x) => x), hoy = iso(new Date()), xs = e.sesiones.filter((s) => !s.hecha && s.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(0, 4), inv = e.equipo.inventario ?? {}, ts = todas(e), n = gente(e);
+  const pon = (k: string, v: string) => cambiar((x) => ({ ...x, equipo: { ...x.equipo, inventario: { ...x.equipo.inventario, [k]: v === '' ? undefined : Math.max(0, Math.min(99, +v)) } } }));
+  return <div className="hoja-imp"><header className="titulo"><div><h1>Material e ideas</h1><p>Qué llevar a cada sesión y cómo sacarle más partido.</p></div><Imprimir nombre="Material" /></header>
+    <div className="cols"><section className="pila"><h2>Qué llevar</h2>{xs.length ? xs.map((s) => { const m = materialSesion(s, ts, n), f = falta(e, m); return <article key={s.id} className="tarj pila"><div className="fila entre"><h3>{enTexto(s.fecha).replace(/^./, (c) => c.toUpperCase())}</h3><a className="noimp" href={'#sesion-' + s.fecha}>Abrir la sesión</a></div><p>{enPalabras(m).replace(/^./, (c) => c.toUpperCase())}.</p>{!!f.length && <p className="caja amar" style={{ padding: '10px 14px' }}><strong>Te falta.</strong> {f.join('; ').replace(/^./, (c) => c.toUpperCase())}.</p>}</article>; }) : <p className="tarj">No hay sesiones preparadas. Empieza por el <a href="#programa">programa</a> o por la <a href="#semana">semana</a>.</p>}<p className="nota">Contado sobre los dibujos, con unos {n} jugadores y repitiendo campo cuando sobra gente.</p></section>
+      <aside className="tarj pila noimp"><h2>Lo que tenéis</h2><div className="dos">{Object.entries(COSAS).map(([k, c]) => <label key={k} className="c">{c.t}<input type="number" inputMode="numeric" min={0} max={99} value={inv[k] ?? ''} placeholder={`Lo normal: ${c.def}`} onChange={(x) => pon(k, x.target.value)} /></label>)}</div><p className="nota">Rellena lo que sepas y te aviso cuando falte algo.</p></aside></div>
+    <h2 style={{ margin: '28px 0 14px' }}>Ideas para cada cosa</h2><div className="rej ancha">{IDEAS.map((i) => <article key={i.id} id={'m-' + i.id} className="tarj pila"><div><h3>{i.t}</h3><p className="suave">{i.para}</p></div><ul>{i.ideas.map((x) => <li key={x}>{x}</li>)}</ul><p><strong>Ojo:</strong> {i.ojo}</p><p><strong>Si no hay:</strong> {i.sin}</p><div className="fila noimp">{i.tareas.map((id) => ts.find((t) => t.id === id)).filter((t) => !!t).map((t) => <a key={t.id} className="b p" href={'#tarea-' + t.id}>{t.titulo}</a>)}</div></article>)}</div></div>;
+}

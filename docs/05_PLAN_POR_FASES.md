@@ -28,7 +28,13 @@ Cada fase deja algo que se puede usar en un entrenamiento real. No se empieza la
 | 6. Vídeo y rival | Etiquetado, clips, dibujos, propuestas de IA, informe y plan | Medir el acierto de la IA. Seguimiento automático de jugadores |
 | 7. Club | Varios equipos en un dispositivo y colores del club | Usuarios, permisos por persona y datos compartidos: exige servidor y contrato de datos |
 
+### Versión 1.1 (29-12-2026)
+
+Programa de ocho sesiones para un equipo a mitad de temporada, trece tareas nuevas de marca al hombre, bloque y transiciones, material por sesión, características y onces razonados, convocatoria con confirmaciones, gestiones, revisión semanal y compañero de voz en todas las pantallas. 106 pruebas de cálculo y recorrido en cinco tamaños de pantalla.
+
 ### Sin probar todavía
+
+- Dictado y voz con un micrófono y un altavoz reales, sobre todo con el ruido de un campo.
 
 - iPad, iPhone y Android físicos, y Safari. Todo se ha recorrido en Chromium con esos tamaños.
 - Motores de IA reales con clave. Las respuestas son simuladas en las pruebas.

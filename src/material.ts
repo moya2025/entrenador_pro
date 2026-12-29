@@ -1,0 +1,36 @@
+// Qué material pide cada sesión, contado en el dibujo de sus tareas, e ideas para sacarle partido.
+import type { Estado, Sesion, Tarea, TipoFicha } from './modelo';
+import { jugadoresDe } from './reglas';
+
+export const COSAS: Record<string, { t: string; uno: string; def: number }> = { balon: { t: 'Balones', uno: 'balón', def: 16 }, cono: { t: 'Conos', uno: 'cono', def: 20 }, chino: { t: 'Chinos o marcadores planos', uno: 'chino', def: 30 }, peto: { t: 'Petos por color', uno: 'peto', def: 10 }, colores: { t: 'Colores de peto', uno: 'color', def: 3 }, pica: { t: 'Picas', uno: 'pica', def: 6 }, mini: { t: 'Miniporterías', uno: 'miniportería', def: 4 }, porteria: { t: 'Porterías grandes', uno: 'portería', def: 2 }, valla: { t: 'Vallas bajas', uno: 'valla', def: 6 }, escalera: { t: 'Escaleras', uno: 'escalera', def: 1 } };
+const JUEGA: TipoFicha[] = ['propio', 'rival', 'comodin'];
+export function materialDe(t: Tarea): Record<string, number> {
+  const n = (k: TipoFicha) => t.fichas.filter((f) => f.e === k).length, r: Record<string, number> = {};
+  for (const k of ['cono', 'chino', 'pica', 'mini', 'porteria', 'valla', 'escalera'] as const) if (n(k)) r[k] = n(k);
+  // Cuatro esquinas para marcar el espacio cuando no hay nada dibujado que lo haga.
+  if (!r.cono && !r.chino && (!t.campo || t.campo === 'libre')) r.cono = 4;
+  const gente = JUEGA.map(n).filter(Boolean); if (gente.length > 1) { r.peto = Math.max(n('rival'), n('comodin')); r.colores = gente.length - 1; }
+  r.balon = Math.max(n('balon'), Math.ceil((n('propio') + n('rival')) / 3), 2); return r;
+}
+/** Campos iguales que hacen falta para que nadie espere. */
+export const campos = (t: Tarea, gente: number) => { const n = jugadoresDe(t); return n ? Math.max(1, Math.min(4, Math.floor(gente / n))) : 1; };
+/** Lo que hay que llevar: el máximo de cada cosa, porque se reutiliza de una tarea a otra. */
+export function materialSesion(s: Sesion, ts: Tarea[], gente = 0): Record<string, number> { const r: Record<string, number> = {}; for (const b of s.bloques) { const t = ts.find((x) => x.id === b.tareaId), c = t ? campos(t, gente) : 1; if (t) for (const [k, v] of Object.entries(materialDe(t))) r[k] = Math.max(r[k] ?? 0, k === 'colores' || k === 'porteria' ? v : v * c); } return r; }
+const VARIOS: Record<string, string> = { balon: 'balones', cono: 'conos', chino: 'chinos', pica: 'picas', mini: 'miniporterías', porteria: 'porterías grandes', valla: 'vallas bajas', escalera: 'escaleras' };
+export function enPalabras(m: Record<string, number>): string {
+  const r = ['balon', 'peto', 'cono', 'chino', 'pica', 'mini', 'porteria', 'valla', 'escalera'].flatMap((k) => (!m[k] ? [] : [k === 'peto' ? `${m[k]} ${m[k] === 1 ? 'peto' : 'petos'}${(m.colores ?? 1) > 1 ? ` de cada uno de ${m.colores} colores` : ''}` : `${m[k]} ${m[k] === 1 ? COSAS[k].uno : VARIOS[k]}`]));
+  return r.length > 1 ? `${r.slice(0, -1).join(', ')} y ${r.at(-1)}` : r[0] ?? 'nada especial';
+}
+/** Lo que falta, si has apuntado tu material. */
+export const falta = (e: Pick<Estado, 'equipo'>, m: Record<string, number>): string[] => Object.entries(m).flatMap(([k, v]) => { const h = e.equipo.inventario?.[k]; return h !== undefined && h < v ? [`${COSAS[k].t.toLowerCase()}: tienes ${h} y hacen falta ${v}`] : []; });
+
+export const IDEAS: { id: string; t: string; para: string; ideas: string[]; ojo: string; sin: string; tareas: string[] }[] = [
+  { id: 'cono', t: 'Conos', para: 'Marcan puertas, esquinas y salidas: se ven desde lejos.', ideas: ['Cuatro colores alrededor del bloque: dices un color y todos basculan hacia allí.', 'Puertas de dos metros para conducir, pasar o cerrar.', 'Una fila de conos en la banda hace de marcador: uno tumbado por cada punto.', 'Un cono detrás del defensa le recuerda la portería que protege.'], ojo: 'En zonas de carrera, usa marcadores planos: con un cono se tropieza.', sin: 'Botellas con agua o mochilas.', tareas: ['b2-blo-colores', 'b2-tro-puertas', 'b2-act-puertas'] },
+  { id: 'chino', t: 'Chinos y marcadores planos', para: 'Dibujan líneas y zonas que se pueden pisar.', ideas: ['Un marcador en el sitio de cada jugador: salen de él y vuelven a él. Así aprenden las distancias.', 'Tres franjas a lo ancho: el equipo solo puede ocupar dos seguidas.', 'Tres carriles a lo largo: en el contraataque, uno por carril.', 'Una línea a 30 metros para ver si el equipo se ha partido.'], ojo: 'Pon los justos. Con más de tres zonas nadie sabe dónde está.', sin: 'Cinta de obra o las líneas de otros campos.', tareas: ['b2-blo-franjas', 'b2-hh-cambio', 'b2-tro-llegadas'] },
+  { id: 'peto', t: 'Petos', para: 'Dicen quién es quién sin que tengas que explicarlo.', ideas: ['Un tercer color para el comodín o para el jugador al que hay que anular.', 'Mismo número en dos colores: cada uno marca a su pareja.', 'Tres equipos: el que pierde el balón defiende sin parar el juego.', 'Peto en la mano para el que no puede robar: quita la tentación de agarrar.'], ojo: 'Repártelos antes de explicar la tarea, no después.', sin: 'Camisetas claras contra oscuras.', tareas: ['b2-hh-asignado', 'b2-hh-mixta', 'b2-tr-3eq'] },
+  { id: 'pica', t: 'Picas', para: 'Hacen de rival quieto o de línea que se ve de lejos.', ideas: ['Línea de repliegue: al perderla, todos corren detrás.', 'Dos picas son una puerta que obliga a regatear por fuera.', 'Una pica es el defensa en la rueda de pases: hay que desmarcarse de ella.'], ojo: 'Clávalas o usa bases, y nunca donde se vaya a disputar un duelo.', sin: 'Dos conos, uno encima de otro.', tareas: ['b2-trd-dos', 'b2-act-y'] },
+  { id: 'mini', t: 'Miniporterías', para: 'Dan un objetivo sin gastar porteros.', ideas: ['Dos en banda para premiar que se abra el juego.', 'Tres en línea para que la defensa bascule.', 'Una a la espalda del que ataca: si pierde el balón, le marcan ahí.'], ojo: 'Sujétalas al suelo, igual que las grandes.', sin: 'Dos conos a dos metros.', tareas: ['b2-hh-meta', 'b2-trd-vuelta', 'b2-bas-6'] },
+  { id: 'marcador', t: 'Marcador de puntos', para: 'Un número a la vista hace que compitan de verdad.', ideas: ['Puntos por lo que entrenas: robo rápido uno, gol tras robo tres.', 'Liguilla del mes con equipos que cambian cada día.', 'Empezar perdiendo 1-0 con ocho minutos por delante.', 'Que lo lleve quien no juega: sigue dentro de la tarea.'], ojo: 'Suma aciertos. No cuentes errores en voz alta.', sin: 'Conos en la banda o esta misma tablet.', tareas: ['b2-par-marcador'] },
+  { id: 'valla', t: 'Vallas y escaleras', para: 'Preparan el cuerpo para frenar, saltar y girar.', ideas: ['Tres saltos, frenada y duelo con balón.', 'Escalera y salida a la señal del compañero.', 'Dos series cortas al empezar, nunca al final con cansancio.'], ojo: 'Lo que mejora al jugador es el duelo de después. La escalera sola no enseña fútbol.', sin: 'Líneas pintadas o cuerdas en el suelo.', tareas: ['b2-fis-vallas', 'b2-fis-escalera'] },
+  { id: 'balon', t: 'Balones', para: 'Un balón parado son diez jugadores parados.', ideas: ['Reparte los de reserva por las bandas: el juego no se detiene.', 'Empieza cada jugada desde el lado que quieras entrenar.', 'Balón nuevo por sorpresa en el lado contrario, justo al acabar la jugada: transición asegurada.'], ojo: 'Recoge los que estén dentro del espacio: son esguinces.', sin: 'Tarea con menos gente y más repeticiones.', tareas: ['b2-tr-olas', 'b2-due-32'] },
+];

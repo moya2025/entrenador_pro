@@ -47,7 +47,7 @@ export function retocar(t: Tarea, q: string): { t: Tarea; hecho: string[] } {
   if (/mas intens|mas dific|mas exig/.test(s) && r.masDificil) { r = { ...r, reglas: `${r.reglas} ${r.masDificil}`, rpe: Math.min(10, r.rpe + 1) }; h.push('la versión más difícil'); } if (/mas facil|mas sencill/.test(s) && r.masFacil) { r = { ...r, reglas: `${r.reglas} ${r.masFacil}`, rpe: Math.max(1, r.rpe - 1) }; h.push('la versión más fácil'); } if (/dos toques|2 toques/.test(s)) { r = { ...r, reglas: `${r.reglas} Máximo dos toques.` }; h.push('dos toques'); }
   return { t: r, hecho: h };
 }
-export const md = (e: Estado, fecha: string): string => { const x = [...semanaDe(e, new Date(fecha + 'T12:00')), ...semanaDe(e, new Date(Date.parse(fecha + 'T12:00') + 6048e5))].find((d) => d.tipo === 'partido' && d.fecha >= fecha); if (!x) return ''; const n = Math.round((Date.parse(x.fecha) - Date.parse(fecha)) / 864e5); return n === 0 ? 'MD' : n >= 6 ? `MD+${7 - n}` : `MD-${n}`; };
+export const md = (e: Estado, fecha: string): string => { const x = [...semanaDe(e, new Date(fecha + 'T12:00')), ...semanaDe(e, new Date(Date.parse(fecha + 'T12:00') + 6048e5))].find((d) => d.tipo === 'partido' && d.fecha >= fecha); if (!x) return ''; const n = Math.round((Date.parse(x.fecha) - Date.parse(fecha)) / 864e5); return n === 0 ? 'MD' : n > 7 ? '' : n >= 6 ? `MD+${7 - n}` : `MD-${n}`; };
 
 /** Contexto del equipo para la IA. Dorsales y puestos, nunca nombres. */
 export function contexto(e: Estado): string {

@@ -1,7 +1,8 @@
 // Equipo ficticio para probar la aplicación.
 import { estadoInicial, jugadorNuevo, nuevoId, type Estado, type EventoP, type MarcaV, type Momento, type Partido, type Sesion, type VideoP } from './modelo';
 import { TAREAS_BASE } from './contenido/tareasBase';
-import { partidoNuevo, proponerOnce } from './partidos';
+import { partidoNuevo } from './partidos';
+import { proponerOnce } from './perfil';
 import { planBase, planNuevo } from './planes';
 import { iso, lunesDe, montarSesion } from './reglas';
 import { proponerSemana } from './semana';

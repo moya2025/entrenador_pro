@@ -12,6 +12,7 @@ import { SISTEMAS } from '../tactica';
 import { jugadas } from './Jugadas';
 import { Once } from './Partidos';
 import { CampoTactico } from '../componentes/CampoTactico';
+import { aLas } from '../partidos';
 
 const avisa = (t: string, d = false) => dispatchEvent(new CustomEvent('aviso', { detail: d ? { t, deshacer: true } : t }));
 export function Planes() {
@@ -30,7 +31,7 @@ const Lis = ({ xs }: { xs: string[] }) => <ul className="puntos-l">{xs.map((x) =
 /** Colocación de un sistema, sin nombres. */
 export function Dibujo({ s, rival }: { s: string; rival?: boolean }) { const d = SISTEMAS[s]; return d ? <Once p={{ sistema: s, once: {}, capitan: '' } as unknown as Partido} js={[]} rival={rival} /> : <p>Sistema por confirmar.</p>; }
 function laminas(e: Estado, p: Plan): Lamina[] {
-  const m = e.partidos.find((x) => x.id === p.partidoId), js = m ? jugadas(e).filter((j) => m.jugadas.includes(j.id)) : [], r: Lamina[] = [{ t: p.titulo, portada: true, c: <><p>{enTexto(p.fecha)}{m ? `, ${m.hora}. ${m.casa ? 'En casa' : `Fuera${m.lugar ? `, en ${m.lugar}` : ''}`}` : ''}</p><h1>{p.titulo}</h1><p>{e.equipo.nombre}</p></> }];
+  const m = e.partidos.find((x) => x.id === p.partidoId), js = m ? jugadas(e).filter((j) => m.jugadas.includes(j.id)) : [], r: Lamina[] = [{ t: p.titulo, portada: true, c: <><p>{enTexto(p.fecha)}{m ? `, ${aLas(m)}. ${m.casa ? 'En casa' : `Fuera${m.lugar ? `, en ${m.lugar}` : ''}`}` : ''}</p><h1>{p.titulo}</h1><p>{e.equipo.nombre}</p></> }];
   if (p.objetivos.length) r.push({ t: 'Hoy vamos a por esto', c: <ol className="gran-l">{p.objetivos.map((x) => <li key={x}>{x}</li>)}</ol> });
   if (m && Object.values(m.once).some(Boolean)) r.push({ t: `Nuestro once: ${m.sistema}`, c: <div className="dos-l"><Once p={m} js={e.jugadores} /><div><h3>Banquillo</h3><p>{e.jugadores.filter((j) => m.convocados.includes(j.id) && !Object.values(m.once).includes(j.id)).map((j) => `${j.dorsal} ${j.nombre}`).join(', ') || 'Nadie'}</p>{!!m.minimo && <p>Todos juegan al menos {m.minimo} minutos.</p>}</div></div> }); else if (SISTEMAS[p.sistema]) r.push({ t: `Nos colocamos así: ${p.sistema}`, c: <div className="dos-l"><Dibujo s={p.sistema} />{SISTEMAS[p.sistemaR] ? <div><Dibujo s={p.sistemaR} rival /><p>Ellos: {p.sistemaR}</p></div> : <div /> }</div> });
   if (p.con.length || p.sin.length) r.push({ t: 'Con balón y sin balón', c: <div className="dos-l"><div><h3>Con balón</h3><Lis xs={p.con} /></div><div><h3>Sin balón</h3><Lis xs={p.sin} /></div></div> });
