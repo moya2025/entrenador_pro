@@ -55,6 +55,17 @@ En Semana, «Ese día no hay entreno». La sesión pasa al siguiente día y el r
 
 Solo ve ese chat, solo cuando se lo traes. No se conecta a tu cuenta. De los mensajes guarda quién viene, no el texto. Lo de salud te lo señala para que llames, no para hablarlo en el grupo.
 
+## Ver cómo se hace cada ejercicio
+
+1. Abre la sesión. Cada ejercicio se mueve solo, paso a paso, con una frase que explica qué pasa. «Parar» y «Siguiente» te dejan ir a tu ritmo.
+2. Al lado, «Míralo hecho de verdad»: vídeos de YouTube con lo que hay que mirar. En la web se ven dentro. En la versión privada, que vive en Claude, se abren en YouTube, porque Claude no deja meter vídeos de otras webs dentro.
+3. «Cómo montarlo y dirigirlo, paso a paso»: conos, orden, qué decir y qué hacer si algo sale mal. La tienen la activación, los pases en «Y», la basculación y los partidos.
+4. También puedes preguntarlo: «¿Cómo se hace la basculación?».
+
+En los dibujos de bascular, el amarillo sale al balón, los verdes le cubren y los azules cierran.
+
+Los vídeos son de sus autores y pueden desaparecer. Si uno no abre, «Buscar más en YouTube» busca ese ejercicio.
+
 ## En el campo
 
 «Empezar la sesión» abre el reloj, la lista, los grupos y las frases. Al acabar, valora las tareas y el esfuerzo: con eso el asistente propone cambios.

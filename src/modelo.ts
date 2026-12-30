@@ -143,7 +143,7 @@ export interface Estado {
   jugadas: Jugada[]; ocultas: string[]; ajustes: Ajustes; saberes: Saber[]; apagadas: string[]; propuestas: Propuesta[]; mejoras: Mejora[];
   gobierno: Gobierno; charla: Turno[]; escenarios: Record<string, { plan: string; jugada: string }>;
   partidos: Partido[]; curso: Curso; videos: VideoP[]; etiquetas: Etiqueta[]; modelo: Partial<Record<Momento, string>>; enviados: Enviado[]; avisosOff: string[];
-  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean; liga?: Liga; chatOtros?: string[]; marca?: string; sustituye?: string; libres?: string[];
+  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean; liga?: Liga; chatOtros?: string[]; marca?: string; sustituye?: string; retoca?: { desde: string; fechas: string[] }; libres?: string[];
 }
 
 let cuenta = 0;

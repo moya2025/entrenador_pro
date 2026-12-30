@@ -26,6 +26,8 @@ export function completa(e: Estado, p: Estado): Estado {
   const q = e.equipo, o = p.equipo, sinEscudo = !q.escudo, x: Estado = { ...e, marca: p.marca, sesiones: e.sesiones.length ? e.sesiones : p.sesiones, gestiones: e.gestiones.length ? e.gestiones : p.gestiones, modelo: Object.values(e.modelo).some(Boolean) ? e.modelo : p.modelo, equipo: { ...q, escudo: q.escudo ?? o.escudo, fotos: { ...o.fotos, ...q.fotos }, ...(sinEscudo ? { uno: o.uno, dos: o.dos, vestir: o.vestir } : {}), club: q.club || o.club, entrenador: q.entrenador || o.entrenador } };
   const y = p.liga && (e.liga?.fecha ?? '') <= p.liga.fecha && !e.liga?.ultima ? sincroniza(x, p.liga) : x, oficiales = p.liga?.plantilla?.length ?? 0, z = oficiales > 10 ? quitaJugadores(y, vacias(y)) : y, g = p.liga ? { ...z, gestiones: ponGestiones(z.gestiones, p.liga) } : z;
   // Un cambio de calendario que has pedido: solo mueve lo que no se ha entrenado.
+  // Si ya tenías el programa anterior, solo se cambian las sesiones nombradas. Tu hora, tus notas y las faltas se quedan.
+  if (p.retoca && e.marca && e.marca >= p.retoca.desde) return { ...g, sesiones: g.sesiones.map((s) => { const n = !s.hecha && p.retoca!.fechas.includes(s.fecha) && p.sesiones.find((q) => q.fecha === s.fecha); return n ? { ...n, id: s.id, hora: s.hora, faltan: s.faltan, notas: s.notas, rpe: s.rpe } : s; }) };
   return p.sustituye && !g.sesiones.some((s) => s.hecha && s.guion?.n) ? conSesionesDe(g, p) : g;
 }
 /** Se hace solo, una vez por cada versión de los datos. */

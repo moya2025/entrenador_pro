@@ -51,6 +51,16 @@ Liga que se actualiza sola dentro de la versión privada, con comprobación de c
 - El código de Google con una cuenta real.
 - Uso con un equipo de verdad y revisión de las tareas por un entrenador titulado.
 
+### Versión 1.4 (30-12-2026)
+
+| Qué | Estado |
+|---|---|
+| Cada tarea se mueve paso a paso | Hecho en las 200. Coreografía propia en activación, «Y» y bascular; el resto sale de su dibujo y sus reglas |
+| Vídeos de YouTube | 32 enlaces comprobados: existen y se han visto fotogramas o su ficha. No se han visto enteros. Tareas del programa sin vídeo propio: roba la cola, reacción a colores, puertas y falta lateral |
+| Guía para montar, dirigir y corregir | Seis tipos de ejercicio |
+| Tarea nueva | «El bloque contra el balón: bascular de banda a banda» |
+| Sin probar | Reproducción de YouTube en un móvil real |
+
 ## Fase 0 en detalle
 
 1. Estructura del repositorio, pruebas e integración continua.

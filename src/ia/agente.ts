@@ -1,7 +1,8 @@
 // El asistente. Sin IA entiende órdenes sencillas y busca en la biblioteca; con IA, conversa y propone.
 import { cuentaLiga } from '../liga';
 import { proponerDeDatos, propuesta, resumen, sanear, todas } from '../evolucion';
-import { MOMENTOS, type Cambio, type Estado, type Momento, type Propuesta } from '../modelo';
+import { MOMENTOS, type Cambio, type Estado, type Momento, type Propuesta, type Sesion, type Tarea } from '../modelo';
+import { enlace, ESTIRAR, guiaDe, VIDEO_ESTIRAR, videosDe } from '../contenido/aprende';
 import { DIAS, enTexto, iso } from '../reglas';
 import { contexto, cuentaGestiones, cuentaOnce, cuentaPartido, cuentaRival, cuentaSanciones, cuentaSemana, cuentaSesion, gente, siguiente } from '../companero';
 import { enPalabras, falta, IDEAS, materialSesion } from '../material';
@@ -21,6 +22,16 @@ const citar = (xs: Trozo[]) => [...new Map(xs.flatMap((x) => (x.f.length ? x.f :
 const dentroDe = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 /** De qué día habla: hoy, mañana o el próximo martes. */
 export function queDia(s: string): string { if (/\bmanana\b/.test(s) && !/por la manana/.test(s)) return dentroDe(1); if (/\bhoy\b/.test(s)) return dentroDe(0); const d = dias(s)[0]; if (d === undefined) return ''; return dentroDe((d - (new Date().getDay() + 6) % 7 + 7) % 7); }
+/** «¿Cómo se hace la basculación?» Busca el ejercicio, primero en la sesión, y lo enseña con vídeo. */
+export function ensena(e: Estado, s: string, ses?: Sesion): Respuesta | null {
+  const raiz = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z]{5,}|\by\b/g)?.map((w) => w.slice(0, 6)) ?? [], NO = new Set(['video', 'videos', 'youtub', 'hacer', 'sesion', 'ensena', 'explic', 'quiero', 'ejerci', 'activi', 'puedes', 'jueves', 'martes', 'contra']), qs = raiz(s).filter((w) => !NO.has(w) && w !== 'y'), ts = todas(e);
+  const nota = (t: Tarea) => { const a = raiz(t.titulo), c = raiz((t.contenidos ?? []).join(' ')); return qs.reduce((n, w) => n + (a.includes(w) ? 3 : c.includes(w) ? 1 : 0), 0); }, mejor = (xs: Tarea[]) => xs.map((t) => { const n = nota(t); return [n && guiaDe(t) ? n + 0.5 : n, t] as const; }).sort((a, b) => b[0] - a[0])[0], dia = ses ? [{ t: 'Abrir la sesión', h: '#sesion-' + ses.fecha }] : [];
+  if (/estira/.test(s)) return { t: `Seis estiramientos, veinte o treinta segundos cada uno:\n${ESTIRAR.map(([a, b]) => `- ${a}. ${b}`).join('\n')}`, propuestas: [], ir: [...VIDEO_ESTIRAR.map((v) => ({ t: `Vídeo: ${v.t}`, h: enlace(v.id) })), ...dia] };
+  const mias = (ses?.bloques ?? []).map((b) => ts.find((t) => t.id === b.tareaId)).filter(Boolean) as Tarea[], a = qs.length ? mejor(mias) : undefined, b = qs.length && !(a && a[0] >= 3) ? mejor(ts) : undefined, t = a && a[0] >= 3 ? a[1] : b && b[0] > 0 ? b[1] : undefined;
+  const pide = /video|youtube|verlo|movimiento/.test(s);
+  if (t && (pide || nota(t) >= 3)) { const g = guiaDe(t); return { t: `${t.titulo}\n\n${g ? `Así se hace:\n${g.hazlo.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\nDiles: «${g.di}»` : `${t.reglas}\n\n${t.sinBalon}`}`, propuestas: [], ir: [...videosDe(t).slice(0, 3).map((v) => ({ t: `Vídeo: ${v.t}`, h: enlace(v.id) })), ...(mias.includes(t) ? dia : [])] }; }
+  if (!mias.length || !(pide || /ejercici|activid|tarea/.test(s))) return null; return { t: `Los ejercicios del ${enTexto(ses!.fecha)}, en vídeo. En la sesión, además, se mueven solos paso a paso.`, propuestas: [], ir: [...mias.flatMap((x) => videosDe(x).slice(0, 1).map((v) => ({ t: x.titulo, h: enlace(v.id) }))), ...dia] };
+}
 /** Preguntas sobre tu día a día. Salen de tus datos: ni IA ni conexión. */
 function deMiDia(e: Estado, q: string, s: string, pantalla: string): Respuesta | null {
   const di = (t: string, ir: Respuesta['ir'] = []): Respuesta => ({ t, ir, propuestas: [] }), pregunta = /\?|^(que|cual|cuando|con quien|contra|quien|cuant|dime|cuentame|como|a que|ensename|leeme|repasa)/.test(s.trim());
@@ -28,6 +39,7 @@ function deMiDia(e: Estado, q: string, s: string, pantalla: string): Respuesta |
   if (rec) { const v = queDia(s), t = rec[1].replace(/\s*(?:el|para el|este|antes del)?\s*(?:pr[oó]ximo\s+)?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|mañana|hoy)\s*[.!]?\s*$/i, '').trim(); return { t: 'Lo apunto en Gestiones si me das el visto bueno.', propuestas: [propuesta({ titulo: 'Apuntar una gestión', porque: 'Me lo has pedido tú.', cambio: { tipo: 'gestion', t: (t || rec[1]).replace(/^./, (c) => c.toUpperCase()), vence: v }, origen: 'tu' })] }; }
   if (!pregunta) return null;
   const f = queDia(s), ses = pantalla.startsWith('sesion-') && /\b(esta|esto|aqui)\b/.test(s) ? e.sesiones.find((x) => x.fecha === pantalla.slice(7)) : f ? e.sesiones.find((x) => x.fecha === f) : siguiente(e);
+  if (/\bvideos?\b|youtube|como (se )?(hacen?|hago|monto|montan?|dirijo|explico)\b|\bverlo\b|en movimiento/.test(s) && !/mis videos|grab|clip|etiquet/.test(s)) { const x = ensena(e, s, ses); if (x) return x; }
   if (/materia|llev|cono|peto|chino|pica|marcador|vallas/.test(s)) {
     const i = IDEAS.find((x) => new RegExp(`\\b${x.id === 'mini' ? 'mini' : x.id}s?`).test(s) || (x.id === 'chino' && /marcadores|chinos/.test(s))); if (i && /idea|uso|usar|hago|hacer|sirve|aprovech/.test(s)) return di(`${i.t}. ${i.para}\n\n${i.ideas.map((x) => `- ${x}`).join('\n')}\n\nOjo: ${i.ojo}`, [{ t: 'Ver más ideas', h: '#material' }]);
     if (ses) { const m = materialSesion(ses, todas(e), gente(e)), fa = falta(e, m); return di(`Para el ${enTexto(ses.fecha)}: ${enPalabras(m)}.${fa.length ? ` Te falta: ${fa.join('; ')}.` : ''}`, [{ t: 'Abrir la sesión', h: '#sesion-' + ses.fecha }, { t: 'Ideas con material', h: '#material' }]); }

@@ -2,7 +2,7 @@
 
 Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a sénior: semana, tareas, sesiones, partidos, vídeo, seguimiento de cada jugador y el curso UEFA C. Funciona sin conexión y se conecta, si quieres, a cualquier IA.
 
-**Versión 1.3.1.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
+**Versión 1.4.0.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
 
 ## Qué hace
 
@@ -14,7 +14,8 @@ Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a s�
 | Comunicar | Frases, charlas, conversaciones difíciles (árbitro y familias incluidos) y mensajes |
 | Semana y sesiones | Objetivo, esfuerzo y motivo de cada día. Sesión montada, imprimible y dirigida desde el campo |
 | Creador de tareas | Se piden con palabras, salen dibujadas como T1, T2… y se cambian hablando |
-| Diseñador, tareas base y porteros | Pizarra con petos, material, acciones y zonas. 199 tareas propias |
+| Diseñador, tareas base y porteros | Pizarra con petos, material, acciones y zonas. 200 tareas propias |
+| Ejercicios en movimiento y en vídeo | Cada tarea se mueve paso a paso en la pizarra y enlaza con vídeos públicos de YouTube comprobados. Las principales traen guía para montarla, dirigirla y corregirla |
 | Programa de arranque | Ocho sesiones para coger un equipo a mitad de temporada: bloque, transiciones y marca al hombre |
 | Material e ideas | Qué llevar a cada sesión, qué te falta e ideas con conos, petos y marcadores |
 | Conocer y alinear | Nueve características por jugador, onces razonados y comparación de sistemas |

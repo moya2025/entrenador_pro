@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cambiar, useEstado, ver } from '../almacen';
-import { Pizarra } from '../componentes/Pizarra';
+import { Guiada, VerTareaEnMarcha } from '../componentes/ComoSeHace';
 import { Dictar, Hoja, Imprimir, Marca } from '../componentes/ui';
 import { nombreP } from '../contenido/principios';
 import { leerEncargo, retocar, traer, vestir } from '../creador';
@@ -17,11 +17,11 @@ const TINTA: Record<string, string> = { propio: '#1f4fe0', rival: '#ff7a1a', por
 /** Ficha completa de una tarea: la misma en pantalla y en papel. */
 export function FichaTarea({ t, corta }: { t: Tarea; corta?: boolean }) {
   const e = useEstado((x) => x), disp = e.jugadores.filter((j) => j.estado === 'disponible' || j.estado === 'tocado').length, L = ({ r, xs }: { r: string; xs?: string[] }) => (xs?.length ? <div><h4>{r}</h4><ul>{xs.map((x) => <li key={x}>{x}</li>)}</ul></div> : null);
-  return <div className={'ficha' + (corta ? ' corta' : '')}><div><Pizarra t={t} mini /></div><div className="pila" style={{ gap: 9 }}>
+  return <div className="pila" style={{ gap: 18 }}><VerTareaEnMarcha t={t} /><div className={'ficha' + (corta ? ' corta' : '')}><div className="pila" style={{ gap: 9 }}>
     <p><strong>Objetivo:</strong> {t.objetivo}</p><p className="suave">{[t.estrategia, t.situacion, `${jugadoresDe(t)} jugadores`, `${t.largo} × ${t.ancho} m, ${m2PorJugador(t)} m² por jugador`, `${t.series} × ${t.minutos}' con ${t.pausa}' de pausa: ${minutosDe(t)}'`, `Esfuerzo ${t.rpe} de 10`].filter(Boolean).join('. ')}.</p>
     {!corta && <p className="suave">Material: {t.material}.</p>}{!!t.petos?.length && <div><h4>Jugadores y petos</h4>{t.petos.map((p, i) => <p key={i}><span className="punto" style={{ background: TINTA[p.color] ?? '#1f4fe0' }} />{p.t}{p.quien ? `: ${p.quien}` : ''}</p>)}</div>}{!!t.contenidos?.length && <p className="chips">{t.contenidos.map((c) => <span key={c}>{nombreP(c)}</span>)}</p>}</div>
     <div className="pila" style={{ gap: 9 }}><h4>Cómo se juega</h4><p>{t.reglas}</p>{!corta && <L r="Normas de provocación" xs={t.normas} />}</div>
-    <div className="pila" style={{ gap: 9 }}><h4>Consignas</h4><p><strong>Con balón:</strong> {t.conBalon}</p><p><strong>Sin balón:</strong> {t.sinBalon}</p>{!corta && <><L r="Variantes" xs={[t.masFacil && `Más fácil: ${t.masFacil}`, t.masDificil && `Más difícil: ${t.masDificil}`].filter(Boolean) as string[]} /><L r="Errores a corregir" xs={t.errores} /><div className="noimp">{revisar(t, edadDe(e.equipo.categoria), disp).map((a) => <div className="aviso" key={a.t}><Marca ok={a.ok} /><span><strong>{a.t}</strong> {a.d}</span></div>)}</div></>}</div></div>;
+    <div className="pila" style={{ gap: 9 }}><h4>Consignas</h4><p><strong>Con balón:</strong> {t.conBalon}</p><p><strong>Sin balón:</strong> {t.sinBalon}</p>{!corta && <><L r="Variantes" xs={[t.masFacil && `Más fácil: ${t.masFacil}`, t.masDificil && `Más difícil: ${t.masDificil}`].filter(Boolean) as string[]} /><L r="Errores a corregir" xs={t.errores} /><div className="noimp">{revisar(t, edadDe(e.equipo.categoria), disp).map((a) => <div className="aviso" key={a.t}><Marca ok={a.ok} /><span><strong>{a.t}</strong> {a.d}</span></div>)}</div></>}</div></div><Guiada t={t} /></div>;
 }
 
 export function sesionCon(ts: Tarea[], fecha: string, objetivo: string) {

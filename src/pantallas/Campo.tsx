@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cambiar, useEstado, ver as estadoAhora } from '../almacen';
 import { Dictar, Pestanas } from '../componentes/ui';
-import { Pizarra } from '../componentes/Pizarra';
+import { AprendeBloque, Guiada, VerTareaEnMarcha } from '../componentes/ComoSeHace';
 import { MOMENTOS_FRASE, type MomentoFrase } from '../contenido/frases';
 import { conNombre, frasesDe, proponer } from '../frasesDia';
 import { llama, edadDe, nuevoId, type Campo as TCampo, type Sesion, type Valor } from '../modelo';
@@ -58,7 +58,7 @@ export function Campo() {
     </div></div>
     <div className="cuerpo">
       <Pestanas xs={{ tarea: 'Tarea', gente: `Lista (${estan.length})`, aten: 'A quién', frases: 'Qué decir', notas: 'Notas', plan: 'Cambio de plan' }} v={v} pon={pon} />
-      {v === 'tarea' && <div className="cols"><div className="pila">{!c.bloque && s.guion && <div className="caja osc pila"><h2>Para empezar</h2><p style={{ fontSize: 19 }}>{s.guion.charla}</p></div>}{ult && s.guion && <div className="caja osc pila"><h2>Para acabar</h2><p style={{ fontSize: 19 }}>{s.guion.cierre}</p></div>}{t ? <><Pizarra t={t} mini />{b.detalle && <p style={{ fontSize: 18 }}><strong>Organización:</strong> {b.detalle}</p>}<p style={{ fontSize: 18 }}>{t.reglas}</p></> : <p style={{ fontSize: 18 }}>{b.detalle}</p>}</div>
+      {v === 'tarea' && <div className="cols"><div className="pila">{!c.bloque && s.guion && <div className="caja osc pila"><h2>Para empezar</h2><p style={{ fontSize: 19 }}>{s.guion.charla}</p></div>}{ult && s.guion && <div className="caja osc pila"><h2>Para acabar</h2><p style={{ fontSize: 19 }}>{s.guion.cierre}</p></div>}{t ? <><VerTareaEnMarcha t={t} />{b.detalle && <p style={{ fontSize: 18 }}><strong>Organización:</strong> {b.detalle}</p>}<p style={{ fontSize: 18 }}>{t.reglas}</p><Guiada t={t} /></> : <><p style={{ fontSize: 18 }}>{b.detalle}</p><AprendeBloque titulo={b.titulo} /></>}</div>
         <aside className="pila">{t && <div className="caja pila" style={{ fontSize: 18 }}><p><strong>Con balón:</strong> {t.conBalon}</p><p><strong>Sin balón:</strong> {t.sinBalon}</p></div>}{t && <div><p><strong>Si les cuesta:</strong> {t.masFacil}</p><p style={{ marginTop: 8 }}><strong>Si les sobra:</strong> {t.masDificil}</p></div>}{s.guion && <div><h3>En qué fijarte</h3><ul>{s.guion.fijate.map((x) => <li key={x}>{x}</li>)}</ul></div>}{!!estan.length && <p>{reparto(estan.filter((j) => j.puesto !== 'Portero').length)}</p>}</aside></div>}
       {v === 'gente' && <Gente s={s} ses={ses} />}
       {v === 'aten' && <Atencion s={s} ses={ses} />}
