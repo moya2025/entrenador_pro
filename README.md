@@ -2,7 +2,7 @@
 
 Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a sénior: semana, tareas, sesiones, partidos, vídeo, seguimiento de cada jugador y el curso UEFA C. Funciona sin conexión y se conecta, si quieres, a cualquier IA.
 
-**Versión 1.3.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
+**Versión 1.3.1.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
 
 ## Qué hace
 

@@ -37,6 +37,10 @@ En la versión privada, una tarea programada lee la web de la federación los lu
 
 Al pegar una jornada cambian fecha, hora y resultado de tus partidos. Tu lista, tu plan y tus notas se quedan. Si cierras un partido en la aplicación, la tabla se mueve sola hasta que pegues la oficial. La página de la federación no se puede leer sola desde el navegador: por eso se copia.
 
+## Días sin entreno
+
+En Semana, «Ese día no hay entreno». La sesión pasa al siguiente día y el resto del programa se mueve detrás, tal como lo tengas editado. Lo ya entrenado no se toca. En Chat del equipo sale el mensaje para avisar.
+
 ## Motes, fotos y carteles
 
 - **Mote:** en la ficha del jugador. Sale en la pizarra, la convocatoria y los carteles, y sirve para reconocerle en el chat. El informe lleva nombre y mote.

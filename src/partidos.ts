@@ -89,8 +89,8 @@ export const confirman = (p: Partido) => { const c = p.confirma ?? {}, de = (k: 
 export const textoRecordatorio = (e: Estado, p: Partido) => `Me falta saber si venís ${p.rival ? `contra ${p.rival}` : 'al partido'} el ${enTexto(p.fecha)}.${quedada(p) ? ` Llegada a las ${quedada(p)}.` : ''}\n\n${linea(e, [...confirman(p).falta, ...confirman(p).duda]).join('\n')}\n\nContestad hoy, por favor. Si no podéis, no pasa nada: necesito saberlo para avisar a otro.`;
 export const proximo = (e: Pick<Estado, 'partidos'>, hoy: string) => e.partidos.filter((p) => p.estado !== 'acabado' && p.fecha >= hoy).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))[0];
 /** La semana, con los partidos reales por encima del día habitual. */
-export function semanaDe(e: Pick<Estado, 'equipo' | 'partidos'>, d: Date): DiaSemana[] {
+export function semanaDe(e: Pick<Estado, 'equipo' | 'partidos'> & Partial<Pick<Estado, 'libres' | 'sesiones'>>, d: Date): DiaSemana[] {
   const s = semana(e.equipo, d), cargado = e.partidos.filter((p) => p.estado === 'previo').length > 2, hay = e.partidos.filter((p) => s.some((x) => x.fecha === p.fecha));
-  return s.map((x) => { const p = hay.find((y) => y.fecha === x.fecha); if (p) return { ...x, tipo: 'partido', carga: 100, foco: `${p.rival ? `Contra ${p.rival}` : 'Partido'}`, momentos: ['partido'] }; return x.tipo === 'partido' && (hay.length || cargado) ? { ...x, tipo: 'descanso', carga: 0, foco: 'Descanso', momentos: [] } : x; });
+  return s.map((x) => { const p = hay.find((y) => y.fecha === x.fecha); if (p) return { ...x, tipo: 'partido', carga: 100, foco: `${p.rival ? `Contra ${p.rival}` : 'Partido'}`, momentos: ['partido'] }; const ses = e.sesiones?.find((y) => y.fecha === x.fecha); if (ses && x.tipo !== 'entreno') return { ...x, tipo: 'entreno', carga: 60, foco: ses.objetivo }; if (!ses && e.libres?.includes(x.fecha)) return { ...x, tipo: 'descanso', carga: 0, foco: 'Día libre', momentos: [] }; return x.tipo === 'partido' && (hay.length || cargado) ? { ...x, tipo: 'descanso', carga: 0, foco: 'Descanso', momentos: [] } : x; });
 }
 export const hoyIso = () => iso(new Date());

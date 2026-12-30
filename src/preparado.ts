@@ -1,6 +1,6 @@
 // Un equipo ya montado que viaja junto a la aplicación privada. En la versión pública no hay ninguno.
 import { cambiar, entrarEquipo, leerCopia, otrosEquipos, ver } from './almacen';
-import { sincroniza } from './liga';
+import { ponGestiones, sincroniza } from './liga';
 import { quitaJugadores, vacias } from './plantilla';
 import type { Estado } from './modelo';
 
@@ -16,10 +16,17 @@ export async function ponerPreparado(): Promise<void> {
 }
 /** Es el mismo equipo aunque lo hayas creado tú y no te llegara completo: mismo grupo y mismo club. */
 const mismo = (e: Estado, p: Estado) => e.id === p.id || e.preparado === p.id || (!!e.liga && !!p.liga && e.liga.propio === p.liga.propio && e.liga.nombre === p.liga.nombre);
+/** Cambia las sesiones sin hacer del programa por las que vienen y apunta los días libres. Lo tuyo de otros días se queda. */
+function conSesionesDe(e: Estado, p: Estado): Estado {
+  const libres = [...new Set([...(e.libres ?? []), ...(p.libres ?? [])])].sort(), van = new Set(p.sesiones.map((s) => s.fecha)), sem = new Set(p.semanas.map((w) => w.lunes));
+  return { ...e, libres, sesiones: [...e.sesiones.filter((s) => s.hecha || (!s.guion?.n && !van.has(s.fecha) && !libres.includes(s.fecha))), ...p.sesiones], semanas: [...e.semanas.filter((w) => !sem.has(w.lunes)), ...p.semanas] };
+}
 /** Añade lo que falte sin pisar nada tuyo: escudo, colores, fotos, liga y plantilla. Y quita las fichas vacías. */
 export function completa(e: Estado, p: Estado): Estado {
   const q = e.equipo, o = p.equipo, sinEscudo = !q.escudo, x: Estado = { ...e, marca: p.marca, sesiones: e.sesiones.length ? e.sesiones : p.sesiones, gestiones: e.gestiones.length ? e.gestiones : p.gestiones, modelo: Object.values(e.modelo).some(Boolean) ? e.modelo : p.modelo, equipo: { ...q, escudo: q.escudo ?? o.escudo, fotos: { ...o.fotos, ...q.fotos }, ...(sinEscudo ? { uno: o.uno, dos: o.dos, vestir: o.vestir } : {}), club: q.club || o.club, entrenador: q.entrenador || o.entrenador } };
-  const y = p.liga && (e.liga?.fecha ?? '') <= p.liga.fecha && !e.liga?.ultima ? sincroniza(x, p.liga) : x, oficiales = p.liga?.plantilla?.length ?? 0; return oficiales > 10 ? quitaJugadores(y, vacias(y)) : y;
+  const y = p.liga && (e.liga?.fecha ?? '') <= p.liga.fecha && !e.liga?.ultima ? sincroniza(x, p.liga) : x, oficiales = p.liga?.plantilla?.length ?? 0, z = oficiales > 10 ? quitaJugadores(y, vacias(y)) : y, g = p.liga ? { ...z, gestiones: ponGestiones(z.gestiones, p.liga) } : z;
+  // Un cambio de calendario que has pedido: solo mueve lo que no se ha entrenado.
+  return p.sustituye && !g.sesiones.some((s) => s.hecha && s.guion?.n) ? conSesionesDe(g, p) : g;
 }
 /** Se hace solo, una vez por cada versión de los datos. */
 export function alDia(): boolean { const p = equipoPreparado(), e = ver(); if (!p?.marca || !e.listo || e.ejemplo || e.marca === p.marca || !mismo(e, p)) return false; cambiar((x) => completa(x, p), true); return true; }

@@ -18,6 +18,8 @@ export const ropa = (L: Liga, rival: string, casa: boolean) => { const yo = equi
 
 /** Con partidos en sábado, los textos ya escritos no pueden decir «domingo». */
 const sinDomingo = (t?: string) => t?.replace(/\bdel domingo\b/g, 'del partido').replace(/\bel domingo\b/g, 'en el partido') ?? '';
+/** Cierra las gestiones que ya no hacen falta y abre las nuevas, sin repetir. */
+export const ponGestiones = (gs: Estado['gestiones'], l: Pick<Liga, 'cierra' | 'abre'>): Estado['gestiones'] => { const c = new Set(l.cierra), hay = new Set(gs.map((g) => g.t)); return [...gs.map((g) => (c.has(g.t) ? { ...g, hecho: true } : g)), ...(l.abre ?? []).filter(([t]) => !hay.has(t)).map(([t, vence, grupo, nota]) => ({ id: nuevoId(), t, vence, grupo, nota, hecho: false }))]; };
 /** Mete la liga en el equipo: crea o corrige partidos, añade fichas que falten y respeta todo lo que ya has hecho. */
 export function sincroniza(e: Estado, L: Liga): Estado {
   const v = e.liga, l: Liga = v ? { ...L, partidos: L.partidos.map((x) => { const y = v.partidos.find((z) => z.l === x.l && z.v === x.v); return y && jugadoL(y) && !jugadoL(x) ? { ...x, gl: y.gl, gv: y.gv } : x; }) } : L;
@@ -34,9 +36,8 @@ export function sincroniza(e: Estado, L: Liga): Estado {
   const js = [...e.jugadores];
   for (const q of l.plantilla ?? []) { const i = js.findIndex((j) => j.dorsal === q.d); if (i < 0) js.push({ ...jugadorNuevo(q.d), nombre: q.n, puesto: q.p || 'Interior', ...(q.p ? {} : { porVer: true }), pie: /izquierdo/.test(q.p) ? 'izquierdo' : 'derecho' }); else if (!js[i].nombre) js[i] = { ...js[i], nombre: q.n, ...(q.p ? { puesto: q.p } : { porVer: true }) }; }
   const dias = mios(l).filter((x) => !jugadoL(x) && !x.est).map((x) => (deIso(x.f).getDay() + 6) % 7), dia = [...new Set(dias)].sort((a, b) => dias.filter((d) => d === b).length - dias.filter((d) => d === a).length)[0];
-  const cierra = new Set(l.cierra), hay = new Set(e.gestiones.map((g) => g.t));
   return { ...e, liga: { ...l, plantilla: undefined, cierra: undefined, abre: undefined }, partidos: ps, jugadores: js.sort((a, b) => a.dorsal - b.dorsal), equipo: { ...e.equipo, competicion: l.nombre, diaPartido: dia ?? e.equipo.diaPartido },
-    gestiones: [...e.gestiones.map((g) => (cierra.has(g.t) ? { ...g, hecho: true } : g)), ...(l.abre ?? []).filter(([t]) => !hay.has(t)).map(([t, vence, grupo, nota]) => ({ id: nuevoId(), t, vence, grupo, nota, hecho: false }))],
+    gestiones: ponGestiones(e.gestiones, l),
     sesiones: e.sesiones.map((s) => (s.hecha || !/domingo/i.test(JSON.stringify(s)) ? s : { ...s, bloques: s.bloques.map((q) => ({ ...q, detalle: sinDomingo(q.detalle) })), ...(s.guion?.n ? { guion: GUION(s.guion.n) ?? s.guion } : {}) })) };
 }
 /** «Pau Ferrer» es el «FERRER SOLÀ, PAU» del acta. */

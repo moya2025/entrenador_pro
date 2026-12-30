@@ -11,7 +11,7 @@ import { campos, enPalabras, falta, IDEAS, materialDe, materialSesion } from '..
 import { estadoInicial, jugadorNuevo, PUESTOS, type Estado } from '../src/modelo';
 import { confirman, partidoNuevo, quedada, semanaDe, textoConvocatoria, textoRecordatorio } from '../src/partidos';
 import { comparaSistemas, huecos, mejorOnce, porque } from '../src/perfil';
-import { aplicarPrograma, enPrograma, fechasDe } from '../src/programa';
+import { aplicarPrograma, diaLibre, enPrograma, fechasDe, quitaLibre } from '../src/programa';
 import { deIso, enTexto, iso, minutosDe, suma } from '../src/reglas';
 import { revision, textoRevision } from '../src/revision';
 import { SISTEMAS } from '../src/tactica';
@@ -31,6 +31,12 @@ describe('programa', () => {
   it('se aplica, se puede mover y respeta lo hecho', () => {
     let e = aplicarPrograma(base(), '2027-01-05'); expect(enPrograma(e)).toHaveLength(8); expect(e.semanas).toHaveLength(4); expect(suma(e.sesiones[0].bloques)).toBe(90); expect(e.sesiones[0].guion?.fijate.length).toBeGreaterThan(2);
     e = { ...e, sesiones: e.sesiones.map((s) => (s.fecha === '2027-01-05' ? { ...s, hecha: true } : s)) }; const n = aplicarPrograma(e, '2027-01-12'); expect(n.sesiones.filter((s) => s.hecha)).toHaveLength(1); expect(n.sesiones.some((s) => s.fecha === '2027-01-07')).toBe(false); expect(new Set(n.sesiones.map((s) => s.fecha)).size).toBe(n.sesiones.length); });
+  it('un día libre mueve el resto, sin repetir lo hecho ni perder lo editado', () => {
+    let e = aplicarPrograma(base(), '2027-01-05'); e = { ...e, sesiones: e.sesiones.map((s, i) => (i === 1 ? { ...s, objetivo: 'La mía' } : s)) }; const l = diaLibre(e, '2027-01-05'); expect(enPrograma(l).map((s) => s.fecha).slice(0, 3)).toEqual(['2027-01-07', '2027-01-12', '2027-01-14']); expect(enPrograma(l)[1].objetivo).toBe('La mía'); expect(l.semanas.find((w) => w.lunes === '2027-01-04')!.dias['2027-01-05']).toBeUndefined();
+    expect(semanaDe(l, deIso('2027-01-05'))[1].tipo).toBe('descanso'); expect(semanaDe(quitaLibre(l, '2027-01-05'), deIso('2027-01-05'))[1].tipo).toBe('entreno');
+    const h = { ...l, sesiones: l.sesiones.map((s) => (s.fecha === '2027-01-07' ? { ...s, hecha: true } : s)) }, m = diaLibre(h, '2027-01-12'); expect(enPrograma(m)).toHaveLength(8); expect(enPrograma(m).filter((s) => s.guion!.n === 1)).toHaveLength(1); expect(enPrograma(m)[1].fecha).toBe('2027-01-14');
+    const suelta = { ...base(), sesiones: [{ ...l.sesiones[0], id: 'x', guion: undefined, fecha: '2027-01-05' }] }; expect(diaLibre(suelta, '2027-01-05').sesiones[0].fecha).toBe('2027-01-07');
+  });
   it('se ajusta a otra duración sin perder el total', () => { for (const d of [60, 75, 100]) { const e = base(), x = aplicarPrograma({ ...e, equipo: { ...e.equipo, duracion: d } }, '2027-01-05'); for (const s of x.sesiones) expect(suma(s.bloques)).toBe(d); } });
 });
 describe('material', () => {

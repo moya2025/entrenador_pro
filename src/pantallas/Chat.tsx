@@ -8,7 +8,7 @@ import { deQuien, leeRespuestas, leerChat, ponRespuestas, textoDeArchivo, type D
 import { siguiente } from '../companero';
 import { llano } from '../liga';
 import type { Estado, Partido } from '../modelo';
-import { confirman, hoyIso, marcador, proximo, textoConvocatoria, textoRecordatorio } from '../partidos';
+import { aLas, confirman, hoyIso, marcador, proximo, textoConvocatoria, textoRecordatorio } from '../partidos';
 import { enTexto } from '../reglas';
 
 const avisa = (t: string, d = false) => dispatchEvent(new CustomEvent('aviso', { detail: d ? { t, deshacer: true } : t }));
@@ -21,7 +21,9 @@ function mensajes(e: Estado): { t: string; d: string; x: string; p?: Partido }[]
   const p = proximo(e, hoyIso()), s = siguiente(e), r: { t: string; d: string; x: string; p?: Partido }[] = [], u = [...e.partidos].filter((x) => x.estado === 'acabado').sort((a, b) => b.fecha.localeCompare(a.fecha))[0], c = p && confirman(p), yo = e.equipo.entrenador;
   if (p) r.push({ t: `Convocatoria contra ${p.rival || 'el rival'}`, d: p.convocados.length ? `${p.convocados.length} en la lista` : 'Todavía sin lista', x: textoConvocatoria(e, p), p });
   if (p && c && Object.keys(p.confirma ?? {}).length && c.falta.length + c.duda.length) r.push({ t: 'Recordatorio a quien falta', d: `${c.falta.length + c.duda.length} sin confirmar`, x: textoRecordatorio(e, p) });
-  if (s) r.push({ t: 'Próximo entrenamiento', d: enTexto(s.fecha), x: `Entrenamos el ${enTexto(s.fecha)} a las ${s.hora}. Diez minutos antes, listos en el campo.\n\nTrabajaremos: ${s.objetivo.replace(/^./, (q) => q.toLowerCase())}.\n\nQuien no pueda venir, que lo diga aquí: NO PUEDO.${yo ? `\n\n${yo}` : ''}` });
+  if (s && !s.aviso) r.push({ t: 'Próximo entrenamiento', d: enTexto(s.fecha), x: `Entrenamos el ${enTexto(s.fecha)} ${aLas(s)}. Diez minutos antes, listos en el campo.\n\nTrabajaremos: ${s.objetivo.replace(/^./, (q) => q.toLowerCase())}.\n\nQuien no pueda venir, que lo diga aquí: NO PUEDO.${yo ? `\n\n${yo}` : ''}` });
+  for (const f of s?.aviso ? [] : (e.libres ?? []).filter((x) => x >= hoyIso()).slice(0, 2)) r.push({ t: 'Día sin entreno', d: enTexto(f), x: `El ${enTexto(f)} no hay entrenamiento.${s ? `\n\nNos vemos el ${enTexto(s.fecha)} ${aLas(s)}.` : ''}${yo ? `\n\n${yo}` : ''}` });
+  for (const y of e.sesiones.filter((x) => x.aviso && !x.hecha && x.fecha >= hoyIso()).sort((a, b) => b.fecha.localeCompare(a.fecha))) r.unshift({ t: y.objetivo, d: enTexto(y.fecha), x: y.aviso! });
   if (u) { const m = marcador(u); r.push({ t: 'Después del partido', d: `${u.rival}, ${m.gf} a ${m.gc}`, x: `Gracias por el esfuerzo de hoy. ${m.gf > m.gc ? 'Disfrutadlo: es vuestro.' : m.gf === m.gc ? 'Punto trabajado entre todos.' : 'El resultado duele, y es normal. Lo que hicisteis bien también cuenta.'}\n\nEn el próximo entreno vemos una cosa que repetir y una que mejorar. Descansad y bebed agua.\n\nSi alguien acabó con molestias, que me escriba a mí, no por aquí.${yo ? `\n\n${yo}` : ''}` }); }
   r.push({ t: 'Presentarte en el grupo', d: 'Para el primer día', x: `Hola a todos. Soy ${yo || '[tu nombre]'}, vuestro nuevo entrenador. Tengo ganas de conoceros.\n\nEste grupo es para tres cosas: horarios, convocatorias y avisos. Cuando pregunte si venís, contestad VOY o NO PUEDO.\n\nLo personal, las lesiones y las dudas con el juego, en persona o a mí directamente, con vuestros padres delante si sois menores.\n\nNos vemos en el campo.` });
   return r;
