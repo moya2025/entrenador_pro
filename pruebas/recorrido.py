@@ -17,7 +17,7 @@ DISP = {
     'android': dict(viewport=dict(width=1280, height=800), device_scale_factor=1, has_touch=True, is_mobile=True),
     'chico': dict(viewport=dict(width=320, height=640), device_scale_factor=2, has_touch=True, is_mobile=True),
 }
-PANT = ['inicio', 'equipo', 'equipo-mio', 'equipo-modelo', 'equipos', 'copia', 'seguimiento', 'persona', 'comunicar', 'charlas', 'mensajes', 'semana', 'sesiones', 'sesion', 'creador', 'creadas', 'disenador', 'tareas-base', 'tarea', 'porteros', 'jugadas', 'jugada-j-contra', 'jugada3d', 'partidos', 'partidos-minutos', 'partido', 'planes', 'plan', 'lamina', 'video', 'analisis', 'informes', 'curso', 'biblioteca', 'biblioteca-fuentes', 'asistente', 'propuestas', 'avisos', 'motores', 'conexion', 'instalar', 'conocer', 'gestiones', 'revision', 'programa', 'material', 'campo']
+PANT = ['inicio', 'equipo', 'equipo-mio', 'equipo-modelo', 'equipos', 'copia', 'seguimiento', 'persona', 'comunicar', 'charlas', 'mensajes', 'semana', 'sesiones', 'sesion', 'creador', 'creadas', 'disenador', 'tareas-base', 'tarea', 'porteros', 'jugadas', 'jugada-j-contra', 'jugada3d', 'liga', 'chat', 'partidos', 'partidos-minutos', 'partido', 'planes', 'plan', 'lamina', 'video', 'analisis', 'informes', 'curso', 'biblioteca', 'biblioteca-fuentes', 'asistente', 'propuestas', 'avisos', 'motores', 'conexion', 'instalar', 'conocer', 'gestiones', 'revision', 'programa', 'material', 'campo']
 
 with sync_playwright() as p:
     nav = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -76,6 +76,13 @@ with sync_playwright() as p:
     pg.goto(URL + '#partidos'); pg.get_by_role('button', name='Preparar un partido').click(); pg.wait_for_selector('.conf'); pg.locator('.conf button').first.click(); ok('1 de 4 vienen' in pg.inner_text('main'), 'apunta quién viene'); ok('wa.me' in pg.get_by_role('link', name='Abrir en WhatsApp').get_attribute('href'), 'el aviso sale para WhatsApp')
     pg.goto(URL + '#inicio'); pg.get_by_role('button', name='Pregúntame').click(); pg.get_by_role('button', name='¿Qué material necesito?').click(); pg.wait_for_selector('dialog .agente'); ok('balones' in pg.inner_text('dialog .agente'), 'el compañero contesta desde cualquier pantalla')
     pg.locator('dialog textarea').fill('Recuérdame pedir los petos el jueves'); pg.get_by_role('button', name='Enviar', exact=True).click(); pg.locator('dialog').get_by_role('button', name='Aprobar').click(); pg.wait_for_timeout(200); pg.get_by_role('button', name='Cerrar').first.click(); pg.goto(URL + '#gestiones'); ok('Pedir los petos' in pg.inner_text('main'), 'lo que apruebas se apunta')
+
+    # Liga copiada de una web y chat del equipo (todo inventado)
+    pg.goto(URL + '#liga'); pg.get_by_label('Lo que has copiado').fill("1\tRibera A\t9\t3\t3\t0\t0\t9\t1\t8\tG G G\n2\tLagos B\t6\t3\t2\t0\t1\t5\t3\t2\tP G G\n3\tMolino\t3\t3\t1\t0\t2\t3\t5\t-2\tG P P\n4\tPuerto Alto\t0\t3\t0\t0\t3\t1\t9\t-8\tP P P")
+    pg.get_by_role('button', name='Leer', exact=True).click(); ok('Clasificación de 4 equipos' in pg.inner_text('main'), 'reconoce una clasificación copiada'); pg.get_by_role('button', name='Guardar', exact=True).click(); pg.get_by_role('button', name='Lagos B').click(); ok('Vais 2.º de 4, con 6 puntos' in pg.inner_text('main'), 'dice cómo vais en la liga')
+    pg.goto(URL + '#chat'); ok(pg.get_by_role('link', name='Enviar al grupo').first.get_attribute('href').startswith('https://wa.me/?text='), 'el mensaje sale para WhatsApp'); pg.get_by_role('button', name='Leer respuestas').click()
+    pg.get_by_label('Mensajes copiados').fill('[12/1, 19:05] Mamá del nuevo: Voy\n[12/1, 19:07] Uno más: No puedo'); pg.get_by_role('button', name='Leer mensajes').click(); ok('¿Quién es?' in pg.inner_text('main'), 'pregunta por los contactos que no conoce')
+    q = pg.get_by_label('Quién es Mamá del nuevo'); q.select_option(index=1); ok(pg.get_by_label('Quién es Mamá del nuevo').count() == 0 and 'Mamá del nuevo' in pg.inner_text('main'), 'recuerda de quién es cada contacto')
 
     # Pizarra: añadir, dibujar, mover, borrar
     pg.goto(URL + '#disenador'); pg.get_by_role('button', name='Dibujar una tarea').click(); pg.wait_for_selector('.piz:not(.mini)'); pg.locator('.piz:not(.mini)').evaluate('e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-240)')

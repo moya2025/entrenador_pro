@@ -84,7 +84,7 @@ export interface Observacion { id: string; fecha: string; c: string; nivel: numb
 /** Una conversación con el jugador o con su familia: qué se habló, qué se acordó y cuándo se revisa. */
 export interface Conversacion { id: string; fecha: string; con: 'jugador' | 'familia'; tema: string; dicho: string; acuerdo: string; revisar: string; hecho: boolean }
 export interface Jugador {
-  id: string; dorsal: number; nombre: string; puesto: string; puesto2?: string; rasgos?: Partial<Record<string, number>>; charlas?: Conversacion[]; funciona?: string; evita?: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
+  id: string; dorsal: number; nombre: string; puesto: string; puesto2?: string; porVer?: boolean; wa?: string; rasgos?: Partial<Record<string, number>>; charlas?: Conversacion[]; funciona?: string; evita?: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
   imagen: boolean; imagenHasta?: string; informe?: { bien: string; mejora: string; casa: string }; objetivo: string; familia: { nombre: string; email: string; tel: string }; notas: Observacion[];
 }
 
@@ -103,8 +103,13 @@ export interface EventoP { id: string; parte: number; seg: number; tipo: TipoEv;
 export interface Partido {
   id: string; fecha: string; hora: string; rival: string; casa: boolean; tipo: 'liga' | 'copa' | 'amistoso' | 'torneo'; lugar: string; cesped: string; clima: string; equipacion: string;
   partes: number; minutos: number; minimo: number; sistema: string; convocados: string[]; motivos: Record<string, string>; once: Record<string, string>; capitan: string; arbitro: string;
-  eventos: EventoP[]; parte: number; estado: 'previo' | 'juego' | 'pausa' | 'acabado'; ini: number | null; acum: number; duraciones: number[]; plan: string; charla: string; notas: string; prioridades: string[]; jugadas: string[]; quedada?: string; confirma?: Record<string, 'si' | 'no' | 'duda'>;
+  eventos: EventoP[]; parte: number; estado: 'previo' | 'juego' | 'pausa' | 'acabado'; ini: number | null; acum: number; duraciones: number[]; plan: string; charla: string; notas: string; prioridades: string[]; jugadas: string[]; quedada?: string; confirma?: Record<string, 'si' | 'no' | 'duda'>; final?: [number, number]; jornada?: number; rivalId?: string;
 }
+// --- Liga: calendario, clasificación y sanciones publicadas por la federación
+export interface EquipoL { id: string; n: string; oficial: string; campo: string; dir: string; cesped: string; uno: string; dos: string; retirado?: boolean }
+export interface PartidoL { j: number; f: string; h?: string; l: string; v: string; gl?: number; gv?: number; est?: 'retirado' | 'suspendido' }
+export interface FilaL { eq: string; pos: number; pts: number; pj: number; g: number; e: number; p: number; gf: number; gc: number; racha: string }
+export interface Liga { nombre: string; temporada: string; fecha: string; jornada: number; propio: string; fuente: string; equipos: EquipoL[]; partidos: PartidoL[]; tabla: FilaL[]; goleadores: { n: string; eq: string; pj: number; g: number; pen: number }[]; sanciones: { f: string; eq: string; n: string; partidos: number; dorsal?: number }[]; plantilla?: { d: number; n: string; p: string }[]; cierra?: string[]; abre?: [string, string, string, string][] }
 // --- Curso
 export interface HoraC { id: string; fecha: string; parte: string; horas: number; que: string; aprendi: string; sesionId?: string }
 export interface PiezaC { id: string; t: string; meta: number; vence: string; hecha: boolean; nota: string; tareas: string[]; imagenes: string[] }
@@ -132,7 +137,7 @@ export interface Estado {
   jugadas: Jugada[]; ocultas: string[]; ajustes: Ajustes; saberes: Saber[]; apagadas: string[]; propuestas: Propuesta[]; mejoras: Mejora[];
   gobierno: Gobierno; charla: Turno[]; escenarios: Record<string, { plan: string; jugada: string }>;
   partidos: Partido[]; curso: Curso; videos: VideoP[]; etiquetas: Etiqueta[]; modelo: Partial<Record<Momento, string>>; enviados: Enviado[]; avisosOff: string[];
-  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean;
+  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean; liga?: Liga; chatOtros?: string[];
 }
 
 let cuenta = 0;

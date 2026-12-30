@@ -21,7 +21,7 @@ export function encaje(j: Jugador, h: Hueco): number {
   const q = PIDE[h.rol], pos = (p?: string) => { if (!p) return 0; const i = q.p.indexOf(p); if (i < 0) return 0; const lado = h.lado && ((h.lado === 'd' && zurda(p)) || (h.lado === 'i' && diestra(p))) ? 3 : 0; return [10, 6, 5, 5][i] + (h.rol === 'lateral' || h.rol === 'extremo' || h.rol === 'carrilero' ? (i === 1 ? 4 : 0) : 0) - lado; };
   if ((h.rol === 'portero') !== (j.puesto === 'Portero' || (h.rol === 'portero' && j.puesto2 === 'Portero'))) return h.rol === 'portero' ? -20 : -30;
   const pie = h.lado && h.rol !== 'extremo' ? (j.pie === 'ambos' || (h.lado === 'd') === (j.pie === 'derecho') ? 1 : -1) : 0; let s = 0, t = 0; for (const [k, w] of Object.entries(q.r)) { t += w; const v = j.rasgos?.[k] || 1.8; s += w * v; }
-  return Math.max(pos(j.puesto), pos(j.puesto2) - 2) + pie + (s / t) * 5;
+  return Math.max(j.porVer ? 3 : pos(j.puesto), pos(j.puesto2) - 2) + pie + (s / t) * 5;
 }
 /** El mejor reparto que encuentra: coloca y después prueba cambios hasta que ninguno mejora. */
 export function mejorOnce(e: Estado, ids: string[], s: string): { once: Record<string, string>; nota: number } {
@@ -34,7 +34,7 @@ export function mejorOnce(e: Estado, ids: string[], s: string): { once: Record<s
 /** Por qué cada uno está donde está, y qué le falta al sistema. */
 export function porque(e: Estado, once: Record<string, string>, s: string): { n: string; j?: Jugador; t: string; ojo: boolean }[] {
   return huecos(s).map((h) => { const j = e.jugadores.find((x) => x.id === once[h.n]), q = PIDE[h.rol]; if (!j) return { n: h.n, t: `Nadie para ${q.t}.`, ojo: true };
-    const suyo = q.p[0] === j.puesto || (q.p[1] === j.puesto && ['lateral', 'extremo', 'carrilero'].includes(h.rol)), b = Object.keys(q.r).filter((k) => j.rasgos?.[k] === 3).map((k) => RASGOS[k].t.toLowerCase()), m = Object.entries(q.r).filter(([k, w]) => w >= 3 && j.rasgos?.[k] === 1).map(([k]) => RASGOS[k].t.toLowerCase()), cambiado = h.lado && ((h.lado === 'd' && zurda(j.puesto)) || (h.lado === 'i' && diestra(j.puesto)));
+    if (j.porVer) return { n: h.n, j, ojo: true, t: `Aún no sé su puesto: pruébalo de ${q.t} o cámbialo.` }; const suyo = q.p[0] === j.puesto || (q.p[1] === j.puesto && ['lateral', 'extremo', 'carrilero'].includes(h.rol)), b = Object.keys(q.r).filter((k) => j.rasgos?.[k] === 3).map((k) => RASGOS[k].t.toLowerCase()), m = Object.entries(q.r).filter(([k, w]) => w >= 3 && j.rasgos?.[k] === 1).map(([k]) => RASGOS[k].t.toLowerCase()), cambiado = h.lado && ((h.lado === 'd' && zurda(j.puesto)) || (h.lado === 'i' && diestra(j.puesto)));
     return { n: h.n, j, ojo: !suyo || !!m.length || !!cambiado, t: `${suyo ? (cambiado ? `Es ${q.t}, pero del otro lado` : `Es su puesto`) : `Juega de ${q.t}, aunque es ${j.puesto.toLowerCase()}`}${b.length ? `. Destaca en ${b.join(' y ')}` : ''}${m.length ? `. Le costará en ${m.join(' y ')}` : ''}.` }; });
 }
 export const proponerOnce = (e: Estado, p: Pick<Partido, 'convocados' | 'sistema'>) => mejorOnce(e, p.convocados, p.sistema).once;

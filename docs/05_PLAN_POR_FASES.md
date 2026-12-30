@@ -32,7 +32,13 @@ Cada fase deja algo que se puede usar en un entrenamiento real. No se empieza la
 
 Programa de ocho sesiones para un equipo a mitad de temporada, trece tareas nuevas de marca al hombre, bloque y transiciones, material por sesión, características y onces razonados, convocatoria con confirmaciones, gestiones, revisión semanal y compañero de voz en todas las pantallas. 106 pruebas de cálculo y recorrido en cinco tamaños de pantalla.
 
+### Versión 1.2 (30-12-2026)
+
+Liga completa: calendario, resultados, clasificación, goleadores y sanciones que se leen de lo copiado en la web de la federación. Ficha de cada rival, sancionados fuera de la convocatoria y del once, y la tabla se mueve al cerrar un partido. Chat del equipo: mensajes para el grupo y lectura local del chat exportado de WhatsApp. 118 pruebas de cálculo.
+
 ### Sin probar todavía
+
+- El chat exportado desde un teléfono real y el envío directo desde Android. Se ha probado con archivos hechos a mano con los formatos de Android y de iPhone.
 
 - Dictado y voz con un micrófono y un altavoz reales, sobre todo con el ruido de un campo.
 

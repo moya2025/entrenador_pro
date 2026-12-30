@@ -11,7 +11,7 @@ function ideas(r: string, hay: boolean): string[] {
   if (r === 'campo') return ['¿Qué digo al empezar la sesión?', hay ? '¿Cómo lo hago más fácil?' : '¿Qué material necesito?', '¿Qué toca el jueves?'];
   if (r.startsWith('sesion')) return ['¿Qué material necesito para esta sesión?', '¿Qué digo al empezar la sesión?', ...(hay ? ['Hazla para 14 jugadores'] : [])];
   if (r.startsWith('partido') || r === 'conocer') return ['¿Qué alineación me propones?', '¿Cuándo jugamos y contra quién?', ...(hay ? ['¿Cómo ataco a un 1-4-3-3?'] : [])];
-  return ['¿Qué entrenamos el martes?', '¿Qué material necesito?', '¿Qué alineación me propones?', '¿Qué gestiones me quedan?'];
+  return ['¿Qué entrenamos el martes?', '¿Cómo es el próximo rival?', '¿Quién está sancionado?', '¿Qué material necesito?', '¿Qué alineación me propones?', '¿Qué gestiones me quedan?'];
 }
 export function Companero({ r }: { r: string }) {
   const [ab, abre] = useState(false); useEffect(() => { abre(false); }, [r]);

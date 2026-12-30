@@ -10,6 +10,15 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
+  // Android: «Exportar chat» de WhatsApp enviado a la aplicación instalada. Se lee en el dispositivo y no sale de él.
+  if (e.request.method === 'POST' && u.origin === location.origin && u.pathname.endsWith('/compartir')) {
+    e.respondWith((async () => {
+      const d = await e.request.formData(), f = d.getAll('chat').find((x) => x && x.size), c = await caches.open('compartido');
+      await c.put('compartido', new Response(f || String(d.get('texto') || '')));
+      return Response.redirect('./#chat', 303);
+    })());
+    return;
+  }
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (e.request.mode === 'navigate') {
     // Con conexión, la última versión. Sin ella, o si tarda más de 3 segundos (mala cobertura en el campo), la guardada.

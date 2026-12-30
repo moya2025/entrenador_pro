@@ -4,6 +4,8 @@ import { todas } from './evolucion';
 import { nuevoId, type Estado, type SemanaPlan, type Sesion } from './modelo';
 import { comprimir, deIso, iso, lunesDe } from './reglas';
 
+/** Charla, qué mirar y cierre de cada sesión. */
+export const GUION = (n: number) => { const p = PROGRAMA.find((x) => x.n === n); return p && { charla: p.charla, fijate: p.fijate, cierre: p.cierre, n }; };
 /** Próximos días de entreno desde una fecha. Se salta las que indiques: fiestas, puentes. */
 export function fechasDe(e: Pick<Estado, 'equipo'>, desde: string, n = PROGRAMA.length, saltar: string[] = []): string[] { const r: string[] = [], d = deIso(desde); if (!e.equipo.dias.length) return r; for (let k = 0; r.length < n && k < 400; k++, d.setDate(d.getDate() + 1)) { const f = iso(d); if (e.equipo.dias.includes((d.getDay() + 6) % 7) && !saltar.includes(f)) r.push(f); } return r; }
 export function aplicarPrograma(e: Estado, desde: string, saltar: string[] = []): Estado {

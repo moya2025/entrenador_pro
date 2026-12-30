@@ -2,7 +2,7 @@
 
 Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a sénior: semana, tareas, sesiones, partidos, vídeo, seguimiento de cada jugador y el curso UEFA C. Funciona sin conexión y se conecta, si quieres, a cualquier IA.
 
-**Versión 1.1.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
+**Versión 1.2.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
 
 ## Qué hace
 
@@ -19,6 +19,8 @@ Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a s�
 | Material e ideas | Qué llevar a cada sesión, qué te falta e ideas con conos, petos y marcadores |
 | Conocer y alinear | Nueve características por jugador, onces razonados y comparación de sistemas |
 | Gestiones y revisión semanal | Papeleo con fechas y repaso de la semana con cifras |
+| Liga | Clasificación, calendario, próximo rival, goleadores y sanciones, copiados de la web de tu federación |
+| Chat del equipo | Mensajes listos para el grupo y lectura de las respuestas desde el chat exportado, sin entrar en WhatsApp |
 | Jugadas | Pasos, animación, espacios y campo en 3D |
 | Partidos | Convocatoria con aviso y confirmaciones, once, directo, minutos, árbitros y pospartido |
 | Plan de partido | Cruza tu modelo con el análisis del rival. Charla y presentación |
@@ -40,7 +42,7 @@ npm run servir     # la sirve en tu red, para abrirla desde la tablet
 npm test           # pruebas de cálculos, banco, privacidad e IA
 ```
 
-Los datos se guardan en cada dispositivo. **No subas nunca datos reales de jugadores a este repositorio.**
+Los datos se guardan en cada dispositivo. **No subas nunca datos reales de jugadores, ni la liga copiada de una federación, a este repositorio.**
 
 ## Documentos
 

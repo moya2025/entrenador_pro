@@ -1,5 +1,6 @@
 // Cálculos de partido. Sin IA y con pruebas.
-import { nuevoId, type Categoria, type Estado, type EventoP, type Partido } from './modelo';
+import { nuevoId, type Categoria, type Estado, type EventoP, type Jugador, type Partido } from './modelo';
+import { sancionados } from './liga';
 import { enTexto, iso, semana, type DiaSemana } from './reglas';
 import { SISTEMAS } from './tactica';
 
@@ -9,8 +10,8 @@ export const FORMATO: Record<Categoria, { partes: number; minutos: number; siste
   infantil: { partes: 2, minutos: 35, sistema: '1-4-3-3' }, cadete: { partes: 2, minutos: 40, sistema: '1-4-3-3' }, juvenil: { partes: 2, minutos: 45, sistema: '1-4-3-3' }, senior: { partes: 2, minutos: 45, sistema: '1-4-3-3' },
 };
 export function partidoNuevo(e: Estado, fecha: string): Partido {
-  const f = FORMATO[e.equipo.categoria], pueden = e.jugadores.filter((j) => j.estado === 'disponible' || j.estado === 'tocado');
-  return { id: nuevoId(), fecha, hora: '11:00', rival: e.equipo.rival, casa: true, tipo: 'liga', lugar: '', cesped: 'artificial', clima: '', equipacion: '', partes: f.partes, minutos: f.minutos, minimo: Math.round(f.partes * f.minutos / 3), sistema: e.equipo.sistema && SISTEMAS[e.equipo.sistema]?.tam === SISTEMAS[f.sistema].tam ? e.equipo.sistema : f.sistema, convocados: pueden.map((j) => j.id), motivos: {}, once: {}, capitan: '', arbitro: '', eventos: [], parte: 1, estado: 'previo', ini: null, acum: 0, duraciones: [], plan: '', charla: '', notas: '', prioridades: ['', '', ''], jugadas: [] };
+  const f = FORMATO[e.equipo.categoria];
+  return { id: nuevoId(), fecha, hora: '11:00', rival: e.equipo.rival, casa: true, tipo: 'liga', lugar: '', cesped: 'artificial', clima: '', equipacion: '', partes: f.partes, minutos: f.minutos, minimo: Math.round(f.partes * f.minutos / 3), sistema: e.equipo.sistema && SISTEMAS[e.equipo.sistema]?.tam === SISTEMAS[f.sistema].tam ? e.equipo.sistema : f.sistema, convocados: pueden(e).map((j) => j.id), motivos: {}, once: {}, capitan: '', arbitro: '', eventos: [], parte: 1, estado: 'previo', ini: null, acum: 0, duraciones: [], plan: '', charla: '', notas: '', prioridades: ['', '', ''], jugadas: [] };
 }
 
 /** Segundos jugados en la parte actual. */
@@ -31,7 +32,7 @@ export function minutosDe(p: Partido, ahora = Date.now()): { seg: Record<string,
   const campo = [...dentro.keys()]; for (const j of campo) { const d = dentro.get(j)!; seg[j] = (seg[j] ?? 0) + Math.max(0, fin - d); }
   return { seg, campo, fuera: p.convocados.filter((j) => !dentro.has(j) && !rojas.includes(j)) };
 }
-export const marcador = (p: Partido) => ({ gf: p.eventos.filter((e) => e.tipo === 'gol').length, gc: p.eventos.filter((e) => e.tipo === 'golrival' || e.tipo === 'propia').length });
+export const marcador = (p: Partido) => (p.final && !p.eventos.length ? { gf: p.final[0], gc: p.final[1] } : { gf: p.eventos.filter((e) => e.tipo === 'gol').length, gc: p.eventos.filter((e) => e.tipo === 'golrival' || e.tipo === 'propia').length });
 /** Quien no llegará al mínimo si no juega ya. */
 export function justos(p: Partido, ahora = Date.now()): { id: string; faltan: number; urge: boolean }[] {
   const m = minutosDe(p, ahora), queda = Math.max(0, p.partes * p.minutos * 60 - total(p, ahora));
@@ -48,7 +49,7 @@ export function temporada(e: Pick<Estado, 'partidos' | 'jugadores'>) {
     for (const id of Object.values(p.once)) { const x = f.get(id); if (x) x.titular++; }
     for (const ev of p.eventos) { const x = f.get(ev.jug ?? ''), y = f.get(ev.jug2 ?? ''); if (ev.tipo === 'gol') { if (x) x.goles++; if (y) y.pases++; } if (ev.tipo === 'amarilla' && x) x.amarillas++; if (ev.tipo === 'roja' && x) x.rojas++; }
   }
-  const posible = ps.reduce((a, p) => a + p.partes * p.minutos, 0);
+  const posible = ps.filter((p) => !p.final || p.eventos.length).reduce((a, p) => a + p.partes * p.minutos, 0);
   return { n: ps.length, r, filas: [...f.values()], posible };
 }
 export function arbitros(ps: Partido[]) {
@@ -62,6 +63,7 @@ export function revisarConvocatoria(e: Estado, p: Partido): string[] {
   for (const id of p.convocados) { const j = e.jugadores.find((x) => x.id === id); if (j?.estado === 'lesionado' || j?.estado === 'ausente') r.push(`${de(id)} está ${j.estado}.`); if (j?.estado === 'tocado') r.push(`${de(id)} tiene molestias: pregunta antes.`); }
   const ant = e.partidos.filter((x) => x.estado === 'acabado' && x.tipo === p.tipo && x.fecha < p.fecha).sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
   for (const ev of ant?.eventos ?? []) if (ev.tipo === 'roja' && ev.jug && p.convocados.includes(ev.jug)) r.push(`${de(ev.jug)} vio la roja en el último partido: comprueba si cumple sanción.`);
+  for (const s of sancionados(e, p.fecha)) if (p.convocados.includes(s.id)) r.push(`${de(s.id)} tiene ${s.quedan === 1 ? 'un partido' : `${s.quedan} partidos`} de sanción sin cumplir. Confírmalo con el club antes de citarle.`);
   if (!p.hora) r.push('Falta la hora del partido: confírmala con el club o en la federación.');
   if (p.convocados.length < tope) r.push(`Hay ${p.convocados.length} convocados y hacen falta ${tope}.`);
   if (p.convocados.length && !p.convocados.some((id) => e.jugadores.find((j) => j.id === id)?.puesto === 'Portero')) r.push('No has convocado a ningún portero.');
@@ -69,6 +71,10 @@ export function revisarConvocatoria(e: Estado, p: Partido): string[] {
   for (const id of Object.values(p.once)) if (id && !p.convocados.includes(id)) r.push(`${de(id)} está en el once y no en la lista.`);
   return r;
 }
+/** Con quién puedes contar para jugar: ni lesionados, ni ausentes, ni sancionados. */
+export const pueden = (e: Pick<Estado, 'jugadores' | 'partidos' | 'liga'>, p?: Partido) => { const no = new Set(p && p.tipo !== 'liga' ? [] : sancionados(e, p?.fecha).map((s) => s.id)); return e.jugadores.filter((j) => (j.estado === 'disponible' || j.estado === 'tocado') && !no.has(j.id)); };
+/** Nombre para la pizarra: el de pila y, si se repite, la inicial del apellido. */
+export const corto = (j: Jugador, js: Jugador[]) => { const [a, ...r] = j.nombre.trim().split(/\s+/); return r.length && js.some((x) => x.id !== j.id && x.nombre.trim().split(/\s+/)[0] === a) ? `${a} ${r.at(-1)![0]}.` : a ?? ''; };
 /** «a las 12:00», o que aún no se sabe. */
 export const aLas = (p: Pick<Partido, 'hora'>) => (p.hora ? `a las ${p.hora}` : 'con la hora por confirmar');
 /** La hora de llegada: la que pongas o una hora antes. */

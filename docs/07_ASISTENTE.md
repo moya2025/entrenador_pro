@@ -41,7 +41,7 @@ También puede rehacer una sesión que aún no has dado y apuntar una gestión. 
 
 ## El botón «Pregúntame»
 
-Está en todas las pantallas. Las preguntas sobre tu día (sesión, material, partido, once, gestiones, semana) se contestan con tus datos, al momento y sin conexión. Lo demás va a la biblioteca o, si hay una IA conectada, a ella, con la pantalla abierta, el programa y la plantilla por dorsal. Puede dictarse y contestar en voz alta si lo activas.
+Está en todas las pantallas. Las preguntas sobre tu día (sesión, material, partido, rival, liga, sanciones, once, gestiones, semana) se contestan con tus datos, al momento y sin conexión. Lo demás va a la biblioteca o, si hay una IA conectada, a ella, con la pantalla abierta, el programa y la plantilla por dorsal. Puede dictarse y contestar en voz alta si lo activas.
 
 ## Quién decide
 
@@ -57,6 +57,8 @@ Está en todas las pantallas. Las preguntas sobre tu día (sesión, material, pa
 | Tareas, semana y plan | Categoría, material, días, principios, dorsales, puestos y disponibilidad. Nunca nombres |
 | Una conversación | Puesto, minutos, asistencia, objetivo y tus observaciones, sin nombre |
 | Vídeo | Hasta 12 imágenes por tramo, solo si declaras que tienes permiso y todos los tuyos lo tienen firmado |
+| Chat del equipo | Nada. Los mensajes se leen en el dispositivo y no se guardan |
+| Liga | Puestos, goles y racha de los equipos, sin nombres de personas |
 | Asistente | Tu mensaje, ajustes, lista de tareas y fragmentos de la biblioteca |
 
 En la nube, los nombres de la plantilla se cambian por dorsales y un mensaje con datos de salud reconocidos no se envía. El filtro puede fallar con apodos o textos raros: revisa lo que escribes.

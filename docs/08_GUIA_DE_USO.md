@@ -25,6 +25,22 @@ El botón **Pregúntame** está en todas las pantallas y sabe cuál tienes abier
 2. «Preparar las sesiones». Cambia tareas, tiempos y orden, o pide otras en el **Creador**.
 3. **Seguimiento:** habla con quien aparece arriba. Apunta el acuerdo y la fecha para revisarlo.
 
+## La liga, una vez por semana
+
+1. Abre **Liga → Actualizar** y pulsa «Abrir la web de la federación».
+2. En Clasificaciones, Partidos, Rankings o Sanciones: selecciona todo, copia y pega. La aplicación reconoce qué es y te lo enseña antes de guardar.
+3. Si es la primera vez, empieza por la clasificación y elige tu equipo.
+
+Al pegar una jornada cambian fecha, hora y resultado de tus partidos. Tu lista, tu plan y tus notas se quedan. Si cierras un partido en la aplicación, la tabla se mueve sola hasta que pegues la oficial. La página de la federación no se puede leer sola desde el navegador: por eso se copia.
+
+## El chat del equipo
+
+1. **Chat del equipo → Enviar:** elige el mensaje, retócalo y pulsa «Enviar al grupo». WhatsApp se abre y tú eliges el grupo.
+2. Cuando hayan contestado: en el grupo, «Exportar chat», «Sin archivos». Elige el archivo en **Leer respuestas**, o pega los mensajes.
+3. Di una vez quién es cada contacto que no conozca. Revisa y guarda: la convocatoria queda al día y te sale el recordatorio para quien falta.
+
+Solo ve ese chat, solo cuando se lo traes. No se conecta a tu cuenta. De los mensajes guarda quién viene, no el texto. Lo de salud te lo señala para que llames, no para hablarlo en el grupo.
+
 ## En el campo
 
 «Empezar la sesión» abre el reloj, la lista, los grupos y las frases. Al acabar, valora las tareas y el esfuerzo: con eso el asistente propone cambios.
@@ -54,4 +70,4 @@ Sin IA usa el banco y entiende cambios de espacio, series, toques, comodines y d
 
 - No sigue a los jugadores en el vídeo ni mide distancias.
 - No diagnostica ni sustituye a un médico, un psicólogo o el delegado de protección.
-- No envía nada sin que lo pulses.
+- No envía nada sin que lo pulses. No entra en tu WhatsApp ni recibe mensajes solo.

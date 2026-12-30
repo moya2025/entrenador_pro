@@ -1,5 +1,6 @@
 // Un equipo ya montado que viaja junto a la aplicación privada. En la versión pública no hay ninguno.
 import { cambiar, entrarEquipo, leerCopia, otrosEquipos, ver } from './almacen';
+import { sincroniza } from './liga';
 import type { Estado } from './modelo';
 
 let dato: Estado | null | undefined;
@@ -12,3 +13,6 @@ export async function ponerPreparado(): Promise<void> {
   if (e.listo && !e.ejemplo) await entrarEquipo(n);
   else cambiar((x) => ({ ...n, ia: x.ia, gobierno: x.gobierno, tareas: x.ejemplo ? [] : x.tareas }));
 }
+/** El equipo ya está abierto y lo que viaja con la aplicación trae datos de liga más nuevos. */
+export const hayLigaNueva = () => { const p = equipoPreparado(), e = ver(); return !!p?.liga && (e.id === p.id || e.preparado === p.id) && (e.liga?.fecha ?? '') < p.liga.fecha; };
+export const ponerLigaNueva = () => { const p = equipoPreparado(); if (p?.liga) cambiar((e) => sincroniza(e, p.liga!), true); };
