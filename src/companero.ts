@@ -1,4 +1,5 @@
 // Lo que el compañero sabe de tu día: programa, plantilla por dorsal, material, partido y gestiones. Sin nombres ni salud.
+import { llama } from './modelo';
 import { cuentaLiga, rivalDe, sancionados } from './liga';
 import { visibles, todas } from './evolucion';
 import type { Estado, Sesion } from './modelo';
@@ -26,7 +27,7 @@ export function cuentaRival(e: Estado, hoy = iso(new Date()), sinNombres = false
   const c = sinNombres ? r.claves.filter((x) => !r.goleadores.some((g) => x.includes(g.n))) : r.claves;
   return `${p.rival}, el ${enTexto(p.fecha)} ${aLas(p)}, ${p.casa ? 'en casa' : 'fuera'}. ${c.join(' ')}${r.antes ? ` En la ida: ${r.antes.gf} a ${r.antes.gc}.` : ''}`;
 }
-export function cuentaSanciones(e: Estado): string { const v = sancionados(e), n = (id: string) => { const j = e.jugadores.find((x) => x.id === id)!; return `${j.nombre || 'dorsal'} (${j.dorsal})`; }; return !e.liga ? 'No tengo las sanciones. Cárgalas en Liga.' : v.length ? `${v.map((x) => `${n(x.id)}: ${x.quedan === 1 ? 'un partido' : `${x.quedan} partidos`}`).join('. ')}. Confírmalo con el club antes de dar la lista.` : 'Nadie tiene partidos pendientes, según los comités cargados.'; }
+export function cuentaSanciones(e: Estado): string { const v = sancionados(e), n = (id: string) => { const j = e.jugadores.find((x) => x.id === id)!; return `${llama(j) || 'dorsal'} (${j.dorsal})`; }; return !e.liga ? 'No tengo las sanciones. Cárgalas en Liga.' : v.length ? `${v.map((x) => `${n(x.id)}: ${x.quedan === 1 ? 'un partido' : `${x.quedan} partidos`}`).join('. ')}. Confírmalo con el club antes de dar la lista.` : 'Nadie tiene partidos pendientes, según los comités cargados.'; }
 export function cuentaOnce(e: Estado, hoy = iso(new Date())): string {
   const p = proximo(e, hoy), ids = p?.convocados.length ? p.convocados : pueden(e, p).map((j) => j.id), v = e.jugadores.filter((j) => ids.includes(j.id) && vistos(j) >= 3).length;
   if (ids.length < 7) return 'Todavía no tengo a tus jugadores. Crea las fichas por dorsal en «Conocer y alinear» y márcales el puesto. En la primera sesión valoras lo que veas y te propongo onces.';

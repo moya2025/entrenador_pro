@@ -1,11 +1,12 @@
 // Un equipo ya montado que viaja junto a la aplicación privada. En la versión pública no hay ninguno.
 import { cambiar, entrarEquipo, leerCopia, otrosEquipos, ver } from './almacen';
 import { sincroniza } from './liga';
+import { quitaJugadores, vacias } from './plantilla';
 import type { Estado } from './modelo';
 
 let dato: Estado | null | undefined;
 export function equipoPreparado(): Estado | null { if (dato !== undefined) return dato; try { const t = document.getElementById('equipo-preparado')?.textContent; dato = t ? leerCopia(t) : null; } catch { dato = null; } return dato; }
-export const hayPreparado = () => { const p = equipoPreparado(); return !!p && ver().id !== p.id && ver().preparado !== p.id && !otrosEquipos().some((x) => x.id === p.id); };
+export const hayPreparado = () => { const p = equipoPreparado(); return !!p && !mismo(ver(), p) && ver().id !== p.id && ver().preparado !== p.id && !otrosEquipos().some((x) => x.id === p.id); };
 /** Lo abre sin pisar nada: si ya tenías un equipo tuyo, entra como uno más. */
 export async function ponerPreparado(): Promise<void> {
   const p = equipoPreparado(), e = ver(); if (!p) return;
@@ -13,6 +14,12 @@ export async function ponerPreparado(): Promise<void> {
   if (e.listo && !e.ejemplo) await entrarEquipo(n);
   else cambiar((x) => ({ ...n, ia: x.ia, gobierno: x.gobierno, tareas: x.ejemplo ? [] : x.tareas }));
 }
-/** El equipo ya está abierto y lo que viaja con la aplicación trae datos de liga más nuevos. */
-export const hayLigaNueva = () => { const p = equipoPreparado(), e = ver(); return !!p?.liga && (e.id === p.id || e.preparado === p.id) && (e.liga?.fecha ?? '') < p.liga.fecha; };
-export const ponerLigaNueva = () => { const p = equipoPreparado(); if (p?.liga) cambiar((e) => sincroniza(e, p.liga!), true); };
+/** Es el mismo equipo aunque lo hayas creado tú y no te llegara completo: mismo grupo y mismo club. */
+const mismo = (e: Estado, p: Estado) => e.id === p.id || e.preparado === p.id || (!!e.liga && !!p.liga && e.liga.propio === p.liga.propio && e.liga.nombre === p.liga.nombre);
+/** Añade lo que falte sin pisar nada tuyo: escudo, colores, fotos, liga y plantilla. Y quita las fichas vacías. */
+export function completa(e: Estado, p: Estado): Estado {
+  const q = e.equipo, o = p.equipo, sinEscudo = !q.escudo, x: Estado = { ...e, marca: p.marca, sesiones: e.sesiones.length ? e.sesiones : p.sesiones, gestiones: e.gestiones.length ? e.gestiones : p.gestiones, modelo: Object.values(e.modelo).some(Boolean) ? e.modelo : p.modelo, equipo: { ...q, escudo: q.escudo ?? o.escudo, fotos: { ...o.fotos, ...q.fotos }, ...(sinEscudo ? { uno: o.uno, dos: o.dos, vestir: o.vestir } : {}), club: q.club || o.club, entrenador: q.entrenador || o.entrenador } };
+  const y = p.liga && (e.liga?.fecha ?? '') <= p.liga.fecha && !e.liga?.ultima ? sincroniza(x, p.liga) : x, oficiales = p.liga?.plantilla?.length ?? 0; return oficiales > 10 ? quitaJugadores(y, vacias(y)) : y;
+}
+/** Se hace solo, una vez por cada versión de los datos. */
+export function alDia(): boolean { const p = equipoPreparado(), e = ver(); if (!p?.marca || !e.listo || e.ejemplo || e.marca === p.marca || !mismo(e, p)) return false; cambiar((x) => completa(x, p), true); return true; }

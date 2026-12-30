@@ -25,13 +25,23 @@ El botón **Pregúntame** está en todas las pantallas y sabe cuál tienes abier
 2. «Preparar las sesiones». Cambia tareas, tiempos y orden, o pide otras en el **Creador**.
 3. **Seguimiento:** habla con quien aparece arriba. Apunta el acuerdo y la fecha para revisarlo.
 
-## La liga, una vez por semana
+## La liga, sola
+
+En la versión privada, una tarea programada lee la web de la federación los lunes y los miércoles. Al abrir la aplicación ya están puestos resultados, horas, clasificación, goleadores, sanciones y jugadores nuevos, y en Inicio salen las novedades. Lo que no cuadra se descarta y se conserva el dato anterior. No cambia tu lista, tu plan ni tus notas.
+
+## La liga, a mano
 
 1. Abre **Liga → Actualizar** y pulsa «Abrir la web de la federación».
 2. En Clasificaciones, Partidos, Rankings o Sanciones: selecciona todo, copia y pega. La aplicación reconoce qué es y te lo enseña antes de guardar.
 3. Si es la primera vez, empieza por la clasificación y elige tu equipo.
 
 Al pegar una jornada cambian fecha, hora y resultado de tus partidos. Tu lista, tu plan y tus notas se quedan. Si cierras un partido en la aplicación, la tabla se mueve sola hasta que pegues la oficial. La página de la federación no se puede leer sola desde el navegador: por eso se copia.
+
+## Motes, fotos y carteles
+
+- **Mote:** en la ficha del jugador. Sale en la pizarra, la convocatoria y los carteles, y sirve para reconocerle en el chat. El informe lleva nombre y mote.
+- **Fotos:** Mi equipo → Equipo → Fotos. Se quedan en tus datos.
+- **Cartel:** en el partido o en Chat del equipo, «Crear cartel».
 
 ## El chat del equipo
 

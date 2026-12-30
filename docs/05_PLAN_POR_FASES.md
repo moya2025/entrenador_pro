@@ -36,6 +36,10 @@ Programa de ocho sesiones para un equipo a mitad de temporada, trece tareas nuev
 
 Liga completa: calendario, resultados, clasificación, goleadores y sanciones que se leen de lo copiado en la web de la federación. Ficha de cada rival, sancionados fuera de la convocatoria y del once, y la tabla se mueve al cerrar un partido. Chat del equipo: mensajes para el grupo y lectura local del chat exportado de WhatsApp. 118 pruebas de cálculo.
 
+### Versión 1.3 (30-12-2026)
+
+Liga que se actualiza sola dentro de la versión privada, con comprobación de cada dato antes de aplicarlo y lista de novedades. Motes en toda la aplicación, fichas con camiseta, fichas vacías que se quitan de una vez, fotos del equipo y de la afición, próximo partido en grande, goles por partido y carteles para el grupo. 123 pruebas de cálculo.
+
 ### Sin probar todavía
 
 - El chat exportado desde un teléfono real y el envío directo desde Android. Se ha probado con archivos hechos a mano con los formatos de Android y de iPhone.

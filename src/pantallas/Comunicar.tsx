@@ -6,7 +6,7 @@ import { DESTINOS, GUIAS, MENSAJES, PEDIR, type Destino } from '../contenido/gui
 import { conNombre, frasesDe } from '../frasesDia';
 import { consultar, usarIA } from '../ia/conexion';
 import { sistemaCharla } from '../ia/trabajos';
-import { edadDe, nuevoId, type Estado } from '../modelo';
+import { llama, edadDe, nuevoId, type Estado } from '../modelo';
 import { charlaBase, CUANDO, duraCharla, type Cuando } from '../seguimiento';
 import { DIAS, enTexto, iso } from '../reglas';
 import { aLas, proximo, semanaDe } from '../partidos';
@@ -24,7 +24,7 @@ function Frases() {
   const e = useEstado((x) => x), [m, pon] = useState<MomentoFrase>('inicio'), [n, quien] = useState(''), [t, escribe] = useState(''), [solo, fav] = useState(false);
   const xs = frasesDe(e, m).filter((f) => !solo || e.favoritas.includes(f.id));
   return <div className="cols"><section className="pila">
-    <div className="dos"><label className="c">Momento<select value={m} onChange={(x) => pon(x.target.value as MomentoFrase)}>{(Object.keys(MOMENTOS_FRASE) as MomentoFrase[]).map((k) => <option key={k} value={k}>{MOMENTOS_FRASE[k]}</option>)}</select></label><label className="c">Para<select value={n} onChange={(x) => quien(x.target.value)}><option value="">Todo el grupo</option>{e.jugadores.filter((j) => j.nombre).map((j) => <option key={j.id}>{j.nombre}</option>)}</select></label></div>
+    <div className="dos"><label className="c">Momento<select value={m} onChange={(x) => pon(x.target.value as MomentoFrase)}>{(Object.keys(MOMENTOS_FRASE) as MomentoFrase[]).map((k) => <option key={k} value={k}>{MOMENTOS_FRASE[k]}</option>)}</select></label><label className="c">Para<select value={n} onChange={(x) => quien(x.target.value)}><option value="">Todo el grupo</option>{e.jugadores.filter((j) => llama(j)).map((j) => <option key={j.id}>{llama(j)}</option>)}</select></label></div>
     <label className="fila"><input type="checkbox" checked={solo} onChange={(x) => fav(x.target.checked)} />Solo mis favoritas</label>
     <div>{xs.length ? xs.map((f) => { const g = e.favoritas.includes(f.id); return <div key={f.id} className="lin"><p style={{ fontSize: 20, lineHeight: 1.3, fontWeight: 600 }}>{conNombre(f.t, n)}</p><div className="fila" style={{ gap: 6, marginTop: 8 }}><button className={'b p' + (g ? ' on' : '')} aria-pressed={g} onClick={() => cambiar((x) => ({ ...x, favoritas: g ? x.favoritas.filter((y) => y !== f.id) : [...x.favoritas, f.id] }))}>{g ? 'Favorita' : 'Guardar'}</button><Copiar t={conNombre(f.t, n)} />{f.propia && <button className="b p peligro" onClick={() => cambiar((x) => ({ ...x, frasesPropias: x.frasesPropias.filter((y) => y.id !== f.id) }), true)}>Borrar</button>}{e.usadas[f.id] && <span className="nota">Dicha el {new Date(e.usadas[f.id]).toLocaleDateString('es-ES')}</span>}</div></div>; }) : <p>No tienes favoritas en este momento. Quita el filtro para ver todas.</p>}</div>
     <label className="c">Añade una tuya<input value={t} onChange={(x) => escribe(x.target.value)} /></label><div><button className="b" disabled={!t.trim()} onClick={() => { cambiar((x) => ({ ...x, frasesPropias: [{ id: nuevoId(), m, t: t.trim() }, ...x.frasesPropias] })); escribe(''); }}>Guardar mi frase</button></div>
@@ -44,7 +44,7 @@ function Pedir() {
 
 const rellena = (t: string, e: Estado) => {
   const q = e.equipo, s = semanaDe(e, new Date()), p = s.find((d) => d.tipo === 'partido'), hoy = iso(new Date()), par = proximo(e, hoy);
-  const v: Record<string, string> = { equipo: q.nombre, entrenador: q.entrenador || '[tu nombre]', rival: par?.rival || q.rival || '[rival]', dia: par ? `${enTexto(par.fecha)} ${aLas(par)}` : p && p.fecha >= hoy ? enTexto(p.fecha) : '[día]', hora: q.hora, dias: q.dias.map((d) => DIAS[d].toLowerCase()).join(', '), convocados: e.jugadores.filter((j) => (par ? par.convocados.includes(j.id) : j.estado === 'disponible')).map((j) => `${j.dorsal} ${j.nombre}`).join('\n') || '[jugadores]', objetivo: e.sesiones.filter((x) => s.some((d) => d.fecha === x.fecha)).map((x) => x.objetivo.toLowerCase()).join(', ') || '[objetivo]' };
+  const v: Record<string, string> = { equipo: q.nombre, entrenador: q.entrenador || '[tu nombre]', rival: par?.rival || q.rival || '[rival]', dia: par ? `${enTexto(par.fecha)} ${aLas(par)}` : p && p.fecha >= hoy ? enTexto(p.fecha) : '[día]', hora: q.hora, dias: q.dias.map((d) => DIAS[d].toLowerCase()).join(', '), convocados: e.jugadores.filter((j) => (par ? par.convocados.includes(j.id) : j.estado === 'disponible')).map((j) => `${j.dorsal} ${llama(j)}`).join('\n') || '[jugadores]', objetivo: e.sesiones.filter((x) => s.some((d) => d.fecha === x.fecha)).map((x) => x.objetivo.toLowerCase()).join(', ') || '[objetivo]' };
   if (par?.lugar) t = t.replace('Campo: \n', `Campo: ${par.lugar}\n`);
   return t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `[${k}]`);
 };

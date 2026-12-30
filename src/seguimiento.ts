@@ -2,7 +2,7 @@
 import { GUIAS } from './contenido/guias';
 import { conNombre, proponer } from './frasesDia';
 import type { Guion } from './ia/trabajos';
-import { edadDe, nuevoId, type Conversacion, type Estado, type Jugador } from './modelo';
+import { llama, edadDe, nuevoId, type Conversacion, type Estado, type Jugador } from './modelo';
 import { temporada } from './partidos';
 import { iso, media } from './reglas';
 
@@ -46,7 +46,7 @@ const FAM: Partial<Record<Tema, string>> = { conocer: 'Gracias por venir. Me ayu
 export function guionBase(e: Estado, j: Jugador, con: 'jugador' | 'familia', tema: Tema): Guion {
   const [ab, pre, ac, sig] = N[tema], g = GUIAS.find((x) => x.id === GU[`${con}-${tema}`]), nene = edadDe(e.equipo.categoria) <= 11, fem = (s: string) => (e.equipo.genero === 'jugadoras' ? s.replace(/\bcansado\b/g, 'cansada').replace(/\btranquilo\b/g, 'tranquila').replace('decide él', 'decide ella') : s);
   const p = con === 'familia' ? ['¿Cómo lo veis vosotros en casa?', '¿Qué os cuenta cuando vuelve?', '¿Hay algo que deba saber para ayudarle mejor?'] : nene ? [pre[0], '¿Qué ha sido lo más divertido hoy?'] : pre;
-  return { abrir: fem(con === 'familia' ? FAM[tema] ?? `Quería hablar con vosotros sobre ${j.nombre || 'vuestro hijo'}.` : ab), preguntas: p.map(fem), decir: (g?.di ?? [conNombre(proponer(e, tema === 'confianza' ? 'confianza' : tema === 'lesion' ? 'lesionado' : tema === 'minutos' ? 'suplente' : 'acierto')?.t ?? 'Confío en ti.', j.nombre || undefined)]).slice(0, 3).concat(j.objetivo ? [`Acordamos esto: ${j.objetivo.toLowerCase()}. ¿Cómo va?`] : []), evitar: [...(j.evita ? [`Con esta persona no funciona: ${j.evita}`] : []), ...(g?.evita ?? ['Compararle con otro compañero.', 'Hablar delante del grupo.']).slice(0, 3), ...(con === 'familia' ? ['Hablar de otros jugadores.'] : [])], acuerdo: ac, siguiente: fem(sig) };
+  return { abrir: fem(con === 'familia' ? FAM[tema] ?? `Quería hablar con vosotros sobre ${llama(j) || 'vuestro hijo'}.` : ab), preguntas: p.map(fem), decir: (g?.di ?? [conNombre(proponer(e, tema === 'confianza' ? 'confianza' : tema === 'lesion' ? 'lesionado' : tema === 'minutos' ? 'suplente' : 'acierto')?.t ?? 'Confío en ti.', llama(j) || undefined)]).slice(0, 3).concat(j.objetivo ? [`Acordamos esto: ${j.objetivo.toLowerCase()}. ¿Cómo va?`] : []), evitar: [...(j.evita ? [`Con esta persona no funciona: ${j.evita}`] : []), ...(g?.evita ?? ['Compararle con otro compañero.', 'Hablar delante del grupo.']).slice(0, 3), ...(con === 'familia' ? ['Hablar de otros jugadores.'] : [])], acuerdo: ac, siguiente: fem(sig) };
 }
 /** Solo lo que se puede compartir con una IA: hechos del juego, nunca el nombre. */
 export function datosDe(e: Estado, j: Jugador): string { const f = temporada(e).filas.find((x) => x.id === j.id), h = e.sesiones.filter((s) => s.hecha), u = ultima(j); return [`Puesto: ${j.puesto}.`, `Entrenamientos: ${h.filter((s) => !s.faltan.includes(j.id)).length} de ${h.length}.`, f?.citado ? `Partidos: ${f.citado}, ${f.min} minutos.` : '', j.objetivo ? `Objetivo acordado: ${j.objetivo}.` : '', j.notas.slice(0, 3).map((n) => `${n.c} ${n.nivel}/5: ${n.texto}`).join(' '), u?.acuerdo ? `Último acuerdo: ${u.acuerdo}.` : '', j.funciona ? `Le funciona: ${j.funciona}.` : '', j.evita ? `No le funciona: ${j.evita}.` : ''].filter(Boolean).join(' '); }

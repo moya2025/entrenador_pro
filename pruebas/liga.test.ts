@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { cambiar, crearCopia, leerCopia } from '../src/almacen';
 import { deQuien, leeRespuestas, leerChat, ponRespuestas, queDice, textoDeArchivo } from '../src/chat';
+import { aplicaLectura, juntar, proximaLectura } from '../src/auto';
+import { ropaDe } from '../src/componentes/Camiseta';
+import { quitaJugadores, vacias } from '../src/plantilla';
 import { contexto, cuentaRival, cuentaSanciones } from '../src/companero';
 import { responderSinIA } from '../src/ia/agente';
 import { filtrar } from '../src/ia/filtro';
 import { apunta, cierraPartido, comoVamos, filaL, leerPegado, ligaDeArchivo, ligaDesdeTabla, mios, rivalDe, ropa, sancionados, sincroniza } from '../src/liga';
 import { estadoInicial, jugadorNuevo, type Liga } from '../src/modelo';
-import { corto, marcador, partidoNuevo, proximo, pueden, revisarConvocatoria, temporada } from '../src/partidos';
+import { corto, marcador, partidoNuevo, proximo, pueden, textoConvocatoria, revisarConvocatoria, temporada } from '../src/partidos';
 import { deflateRawSync } from 'node:zlib';
 
 // Todo inventado: ni los equipos ni las personas existen.
@@ -92,5 +95,29 @@ describe('chat del equipo', () => {
     const t = Buffer.from('[12/11/30, 9:21:05] Teo: Voy'), d = deflateRawSync(t), n = Buffer.from('_chat.txt'), lo = Buffer.alloc(30), ce = Buffer.alloc(46), fi = Buffer.alloc(22);
     lo.writeUInt32LE(0x04034b50, 0); lo.writeUInt16LE(8, 8); lo.writeUInt16LE(n.length, 26); ce.writeUInt32LE(0x02014b50, 0); ce.writeUInt16LE(8, 10); ce.writeUInt32LE(d.length, 20); ce.writeUInt16LE(n.length, 28); fi.writeUInt32LE(0x06054b50, 0); fi.writeUInt16LE(1, 10); fi.writeUInt32LE(30 + n.length + d.length, 16);
     expect(await textoDeArchivo(new Blob([Buffer.concat([lo, n, d, ce, n, fi])]))).toBe(t.toString()); expect(await textoDeArchivo(new Blob(['texto']))).toBe('texto');
+  });
+});
+
+describe('actualización automática', () => {
+  const e0 = sincroniza(base(), L), docs = (n: object = {}) => ({ estado: { ultima: '2030-11-18T08:35:00Z', propio: 'aa' }, tabla: { jornada: 3, filas: [{ eq: 'cc', pos: 1, pts: 6, pj: 3, g: 2, e: 0, p: 1, gf: 7, gc: 2, racha: 'GGP' }, { eq: 'bb', pos: 2, pts: 5, pj: 3, g: 1, e: 2, p: 0, gf: 5, gc: 3, racha: 'GEE' }, { eq: 'aa', pos: 3, pts: 3, pj: 3, g: 1, e: 0, p: 2, gf: 3, gc: 8, racha: 'PPG' }, { eq: 'dd', pos: 4, pts: 2, pj: 3, g: 0, e: 2, p: 1, gf: 2, gc: 4, racha: 'PEE' }] },
+    'jornada-3': { partidos: [{ l: 'aa', v: 'cc', f: '2030-11-16', h: '18:30', gl: 2, gv: 1 }] }, 'jornada-4': { partidos: [{ l: 'bb', v: 'aa', f: '2030-11-24', h: '11:00' }] }, 'comite-2030-11-20': { sanciones: [{ eq: 'aa', n: 'Teo Marín', partidos: 2 }, { eq: 'bb', n: 'No debe guardarse', partidos: 1 }] }, ...n });
+  it('aplica una lectura nueva una sola vez y cuenta qué cambia', () => {
+    const e = aplicaLectura(e0, docs() as never); expect(filaL(e.liga, 'aa')!.pos).toBe(3); expect(temporada(e).r).toEqual({ g: 1, e: 0, p: 2, gf: 3, gc: 8 }); expect(proximo(e, '2030-11-18')).toMatchObject({ rival: 'Lagos B', fecha: '2030-11-24', hora: '11:00' });
+    expect(e.liga!.novedades!.join(' ')).toMatch(/Molino: 2 a 1.*Cambia el partido contra Lagos B.*Subís del 4\.º al 3\.º.*Sancionado: Teo Marín, 2 partidos/); expect(JSON.stringify(e.liga)).not.toMatch(/No debe guardarse/); expect(aplicaLectura(e, docs() as never)).toBe(e); expect(aplicaLectura(e0, docs({ estado: { ultima: '2030-11-18T08:35:00Z', propio: 'otro' } }) as never)).toBe(e0);
+  });
+  it('descarta lo que no cuadra y conserva lo anterior', () => {
+    const mal = docs({ tabla: { jornada: 3, filas: docs().tabla.filas.map((x, i) => (i ? x : { ...x, pts: 60 })) }, 'jornada-4': { partidos: [{ l: 'bb', v: 'aa', f: 'domingo', h: '99:00' }, { l: 'zz', v: 'aa', gl: 1, gv: 0 }] }, 'comite-x': { sanciones: [{ eq: 'aa', partidos: -1 }] }, goleadores: { lista: [{ n: 'X', eq: 'nadie', pj: 1, g: 2 }] }, plantilla: { jugadores: [] } }), r = juntar(L, mal as never);
+    expect(r.malos).toEqual(['tabla', 'jornada-4: bb-aa', 'jornada-4: zz-aa', 'comite-x', 'goleadores', 'plantilla']); expect(r.liga.tabla).toEqual(L.tabla); expect(r.liga.partidos.find((x) => x.j === 4)!.f).toBe('2030-11-23');
+  });
+  it('sabe cuándo toca y dibuja la ropa', () => {
+    expect(proximaLectura(new Date(2030, 10, 19, 10))).toBe('miércoles 20 de noviembre'); expect(proximaLectura(new Date(2030, 10, 20, 22))).toBe('lunes 25 de noviembre');
+    expect(ropaDe('Camiseta rojiblanca, pantalón rojo')).toEqual({ a: '#c8102e', b: '#ffffff', d: 'rayas' }); expect(ropaDe('Camiseta blanca con franja, pantalón negro')).toEqual({ a: '#ffffff', b: '#1c1c1c', d: 'franja' }); expect(ropaDe('Todo azul').d).toBe('lisa'); expect(ropaDe('Camiseta verde de rayas, pantalón y medias negras')).toEqual({ a: '#1d7a46', b: '#1c1c1c', d: 'rayas' });
+  });
+  it('motes: se ven, se reconocen y no salen a la nube', () => {
+    const js = e0.jugadores.map((j) => (j.dorsal === 7 ? { ...j, mote: 'Pulga' } : j)), e = { ...e0, jugadores: js }, p = { ...proximo(e, '2030-11-12')!, convocados: js.map((j) => j.id) }; expect(textoConvocatoria(e, p)).toMatch(/7 Pulga/); expect(corto(js[1], js)).toBe('Pulga'); expect(deQuien(js, 'Pulga ⚽')!.dorsal).toBe(7); expect(filtrar('Pulga llega tarde', js).texto).toBe('el dorsal 7 llega tarde');
+  });
+  it('quita fichas vacías sin dejar rastro y respeta las usadas', () => {
+    const n = [jugadorNuevo(20), { ...jugadorNuevo(21), objetivo: 'Mirar antes' }, { ...jugadorNuevo(22), mote: 'Chispa' }], e = { ...e0, jugadores: [...e0.jugadores, ...n], partidos: e0.partidos.map((p) => ({ ...p, convocados: n.map((j) => j.id), once: { 1: n[0].id } })) }; expect(vacias(e)).toEqual([n[0].id]);
+    const f = quitaJugadores(e, vacias(e)); expect(f.jugadores.length).toBe(5); expect(f.partidos.every((p) => p.convocados.length === 2 && !Object.keys(p.once).length)).toBe(true);
   });
 });

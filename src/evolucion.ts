@@ -1,6 +1,6 @@
 // Cómo evoluciona la aplicación: alguien propone, tú decides y todo se puede deshacer.
 import { TAREAS_BASE } from './contenido/tareasBase';
-import { MOMENTOS, edadDe, nuevoId, type Ajustes, type Cambio, type Equipo, type Estado, type Inversa, type Momento, type Pin, type Propuesta, type Tarea } from './modelo';
+import { llama, MOMENTOS, edadDe, nuevoId, type Ajustes, type Cambio, type Equipo, type Estado, type Inversa, type Momento, type Pin, type Propuesta, type Tarea } from './modelo';
 import { minutosDe as minutosDePartido } from './partidos';
 import { DIAS, enTexto, iso, m2PorJugador, media, minutosDe, suma } from './reglas';
 
@@ -134,14 +134,14 @@ export function analizar(e: Estado): Idea[] {
   const at = hechas.filter((s) => s.atencion && Object.keys(s.atencion).length >= 4).slice(-3);
   if (at.length >= 2) {
     const sin = e.jugadores.filter((j) => at.every((s) => !s.faltan.includes(j.id) && !s.atencion![j.id]) && !e.ajustes.mirar.includes(j.id)).slice(0, 4);
-    if (sin.length) r.push({ clave: `mirar-${sin.map((j) => j.dorsal).join('-')}`, titulo: `Fijarte en ${sin.map((j) => j.nombre || j.dorsal).join(', ')}`, porque: 'Vinieron y no te dirigiste a ellos ninguna vez. Suele pasar con los que no dan problemas.', pruebas: [`Sin una palabra tuya registrada en las últimas ${at.length} sesiones.`], cambio: { tipo: 'ajustes', datos: { mirar: sin.map((j) => j.id) } } });
+    if (sin.length) r.push({ clave: `mirar-${sin.map((j) => j.dorsal).join('-')}`, titulo: `Fijarte en ${sin.map((j) => llama(j) || j.dorsal).join(', ')}`, porque: 'Vinieron y no te dirigiste a ellos ninguna vez. Suele pasar con los que no dan problemas.', pruebas: [`Sin una palabra tuya registrada en las últimas ${at.length} sesiones.`], cambio: { tipo: 'ajustes', datos: { mirar: sin.map((j) => j.id) } } });
   }
   // 8. Goles que se repiten.
   const jug = e.partidos.filter((p) => p.estado === 'acabado').sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-3), enc = new Map<Momento, number>(); for (const p of jug) for (const ev of p.eventos) if (ev.tipo === 'golrival' && ev.como) enc.set(ev.como, (enc.get(ev.como) ?? 0) + 1);
   const [mo, ng] = [...enc].sort((a, b) => b[1] - a[1])[0] ?? [], d8 = e.equipo.dias.filter((x) => x !== e.equipo.diaPartido && !e.equipo.focos?.[x]?.length).at(-1);
   if (mo && ng! >= 3 && d8 !== undefined) r.push({ clave: `goles-${mo}-${jug.at(-1)!.id}`, titulo: `Trabajar «${MOMENTOS[mo].toLowerCase()}» los ${DIAS[d8].toLowerCase()}`, porque: 'Os marcan una y otra vez de la misma forma.', pruebas: [`${ng} de los ${jug.flatMap((p) => p.eventos).filter((x) => x.tipo === 'golrival').length} goles encajados en los últimos ${jug.length} partidos.`], cambio: { tipo: 'equipo', datos: { focos: { [d8]: [mo, 'org_of'] } } } });
   // 9. Reparto de minutos.
-  if (jug.length >= 3 && edadDe(e.equipo.categoria) < 18) { const poco = e.jugadores.filter((j) => { const c = jug.filter((p) => p.convocados.includes(j.id)); return c.length >= 2 && c.every((p) => (minutosDePartido(p).seg[j.id] ?? 0) < p.minimo * 60) && !e.ajustes.mirar.includes(j.id); }).slice(0, 4); if (poco.length) r.push({ clave: `minutos-${poco.map((j) => j.dorsal).join('-')}-${jug.at(-1)!.id}`, titulo: `Dar minutos a ${poco.map((j) => j.nombre || j.dorsal).join(', ')}`, porque: 'No han llegado al mínimo que tú marcaste. Te los señalo para el próximo entrenamiento y partido.', pruebas: [`Por debajo del mínimo en todos sus partidos de los últimos ${jug.length}.`], cambio: { tipo: 'ajustes', datos: { mirar: [...new Set([...e.ajustes.mirar, ...poco.map((j) => j.id)])].slice(0, 6) } } }); }
+  if (jug.length >= 3 && edadDe(e.equipo.categoria) < 18) { const poco = e.jugadores.filter((j) => { const c = jug.filter((p) => p.convocados.includes(j.id)); return c.length >= 2 && c.every((p) => (minutosDePartido(p).seg[j.id] ?? 0) < p.minimo * 60) && !e.ajustes.mirar.includes(j.id); }).slice(0, 4); if (poco.length) r.push({ clave: `minutos-${poco.map((j) => j.dorsal).join('-')}-${jug.at(-1)!.id}`, titulo: `Dar minutos a ${poco.map((j) => llama(j) || j.dorsal).join(', ')}`, porque: 'No han llegado al mínimo que tú marcaste. Te los señalo para el próximo entrenamiento y partido.', pruebas: [`Por debajo del mínimo en todos sus partidos de los últimos ${jug.length}.`], cambio: { tipo: 'ajustes', datos: { mirar: [...new Set([...e.ajustes.mirar, ...poco.map((j) => j.id)])].slice(0, 6) } } }); }
   return r;
 }
 /** Añade las ideas nuevas. Lo ya propuesto o rechazado no vuelve con las mismas pruebas. */

@@ -3,13 +3,13 @@ import { cambiar, useEstado } from '../almacen';
 import { Dictar } from '../componentes/ui';
 import { consultar, usarIA } from '../ia/conexion';
 import { leerGuion, sistemaConversacion, type Guion } from '../ia/trabajos';
-import { CINCO_C, ESTADOS, type Conversacion, type Jugador } from '../modelo';
+import { llama, CINCO_C, ESTADOS, type Conversacion, type Jugador } from '../modelo';
 import { temporada } from '../partidos';
 import { enTexto, iso, media } from '../reglas';
 import { charlaNueva, datosDe, guionBase, senales, TEMAS, ultima, type Tema } from '../seguimiento';
 
 const avisa = (t: string, d = false) => dispatchEvent(new CustomEvent('aviso', { detail: d ? { t, deshacer: true } : t }));
-const nom = (j: Jugador) => j.nombre || `Dorsal ${j.dorsal}`;
+const nom = (j: Jugador) => llama(j) || `Dorsal ${j.dorsal}`;
 export function Seguimiento() {
   const e = useEstado((x) => x), xs = senales(e), hoy = iso(new Date()), [v, pon] = useState<'hablar' | 'todos'>('hablar'), vistos = new Set<string>(), uno = xs.filter((x) => !vistos.has(x.j.id) && vistos.add(x.j.id));
   const orden = v === 'hablar' ? uno.map((x) => x.j) : [...e.jugadores].sort((a, b) => a.dorsal - b.dorsal), t = temporada(e);

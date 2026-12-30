@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useEstado } from '../almacen';
 import type { Lamina } from '../componentes/Presentar';
 import { Imagen } from '../componentes/ui';
-import { MOMENTOS, type Estado, type Momento, type VideoP } from '../modelo';
+import { llama, MOMENTOS, type Estado, type Momento, type VideoP } from '../modelo';
 import { marcador, temporada } from '../partidos';
 import { enTexto } from '../reglas';
 import { CAMPO, SISTEMAS, trazado } from '../tactica';
@@ -17,7 +17,7 @@ export function Informes() {
     <div className="rej ancha"><G t="Del rival y de vídeo" d="Láminas para el vestuario con sus tres preguntas por fase." v="Analiza un vídeo y aparecerá aquí.">{li(e.videos.length, e.videos.map((v) => <a key={v.id} className="lin enlin" href={`#video-${v.id}/informe`}><strong>{v.rival || v.t}</strong><br /><span className="suave">{enTexto(v.fecha)}. {v.marcas.filter((m) => m.ok).length} jugadas</span></a>))}</G>
       <G t="Planes de partido" d="Objetivos, charla y presentación." v="Todavía ninguno. Empieza en Plan de partido.">{li(e.planes.length, e.planes.map((p) => <a key={p.id} className="lin enlin" href={'#plan-' + p.id}><strong>{p.titulo}</strong><br /><span className="suave">{enTexto(p.fecha)}</span></a>))}</G>
       <G t="Pospartido" d="Resultado, minutos, crónica y prioridades." v="Cierra un partido y tendrás su informe.">{li(ya.length, ya.map((p) => { const g = marcador(p); return <a key={p.id} className="lin enlin" href={'#partido-' + p.id}><strong>{p.rival || 'Rival'}, {g.gf} - {g.gc}</strong><br /><span className="suave">{enTexto(p.fecha)}</span></a>; }))}</G>
-      <G t="Por persona" d="Uno para la familia y otro solo para ti." v="Añade tu plantilla.">{li(e.jugadores.length, <div className="fila" style={{ marginTop: 10 }}>{[...e.jugadores].sort((a, b) => a.dorsal - b.dorsal).map((j) => <a key={j.id} className="b p" href={'#informe-' + j.id}>{j.nombre || j.dorsal}</a>)}</div>)}</G>
+      <G t="Por persona" d="Uno para la familia y otro solo para ti." v="Añade tu plantilla.">{li(e.jugadores.length, <div className="fila" style={{ marginTop: 10 }}>{[...e.jugadores].sort((a, b) => a.dorsal - b.dorsal).map((j) => <a key={j.id} className="b p" href={'#informe-' + j.id}>{llama(j) || j.dorsal}</a>)}</div>)}</G>
       <G t="La temporada" d="Para el club o para tu cuaderno del curso." v=""><p className="lin">{h.length} {h.length === 1 ? 'entrenamiento' : 'entrenamientos'} y {t.n} {t.n === 1 ? 'partido' : 'partidos'}: {t.r.g} ganados, {t.r.e} empatados y {t.r.p} perdidos.</p><p className="lin"><a href="#partidos-minutos">Minutos de cada uno</a></p><p className="lin"><a href="#curso">Memoria del curso</a></p></G></div></>;
 }
 

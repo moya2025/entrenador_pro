@@ -7,14 +7,14 @@ const PARTICULAS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'al', 'da', '
 const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export interface Filtrado { texto: string; salud: string[]; cambios: number }
-export function filtrar(texto: string, jugadores: Pick<Jugador, 'nombre' | 'dorsal'>[]): Filtrado {
+export function filtrar(texto: string, jugadores: Pick<Jugador, 'nombre' | 'dorsal' | 'mote'>[]): Filtrado {
   let t = texto, cambios = 0;
   const quita = (r: RegExp, por: string) => { t = t.replace(r, () => { cambios++; return por; }); };
   quita(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]');
   quita(/(?:\+?\d[\s.-]?){9,}/g, '[teléfono] ');
   quita(/\b\d{8}[A-Z]\b/gi, '[documento]');
   // Nombres de la plantilla: primero el completo y luego cada parte, sin distinguir tildes ni mayúsculas.
-  const partes = jugadores.flatMap((j) => { const n = j.nombre.trim(); return n ? [n, ...n.split(/\s+/).filter((p) => !PARTICULAS.has(plano(p)))].filter((p) => p.length > 1).map((p) => ({ p: plano(p), d: j.dorsal })) : []; }).sort((a, b) => b.p.length - a.p.length);
+  const partes = jugadores.flatMap((j) => { const n = j.nombre.trim(); const m = j.mote?.trim() ?? ''; return n || m ? [n, m, ...m.split(/\s+/), ...n.split(/\s+/).filter((p) => !PARTICULAS.has(plano(p)))].filter((p) => p.length > 1).map((p) => ({ p: plano(p), d: j.dorsal })) : []; }).sort((a, b) => b.p.length - a.p.length);
   for (const { p, d } of partes) {
     let desde = 0;
     for (;;) {

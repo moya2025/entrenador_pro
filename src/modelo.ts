@@ -78,13 +78,17 @@ export interface Turno { id: string; de: 'yo' | 'agente'; t: string; fuentes?: {
 
 export const ESTADOS = { disponible: 'Disponible', tocado: 'Tocado', lesionado: 'Lesionado', ausente: 'Ausente' } as const;
 export type EstadoJugador = keyof typeof ESTADOS;
+/** Ficha creada solo con un dorsal: ni nombre, ni notas, ni nada valorado. */
+export const vacia = (j: Jugador) => !llama(j) && !j.notas.length && !j.objetivo && !j.charlas?.length && !Object.values(j.rasgos ?? {}).some(Boolean) && !j.familia.nombre && !j.familia.tel && !j.familia.email;
+/** Como se le llama en el vestuario: el mote o, si no tiene, su nombre. */
+export const llama = (j: Pick<Jugador, 'nombre' | 'mote'>) => j.mote?.trim() || j.nombre;
 export const PUESTOS = ['Portero', 'Lateral derecho', 'Central', 'Lateral izquierdo', 'Pivote', 'Interior', 'Mediapunta', 'Extremo derecho', 'Extremo izquierdo', 'Delantero'];
 export const CINCO_C = ['Compromiso', 'Comunicación', 'Concentración', 'Control', 'Confianza'] as const;
 export interface Observacion { id: string; fecha: string; c: string; nivel: number; texto: string }
 /** Una conversación con el jugador o con su familia: qué se habló, qué se acordó y cuándo se revisa. */
 export interface Conversacion { id: string; fecha: string; con: 'jugador' | 'familia'; tema: string; dicho: string; acuerdo: string; revisar: string; hecho: boolean }
 export interface Jugador {
-  id: string; dorsal: number; nombre: string; puesto: string; puesto2?: string; porVer?: boolean; wa?: string; rasgos?: Partial<Record<string, number>>; charlas?: Conversacion[]; funciona?: string; evita?: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
+  id: string; dorsal: number; nombre: string; mote?: string; puesto: string; puesto2?: string; porVer?: boolean; wa?: string; rasgos?: Partial<Record<string, number>>; charlas?: Conversacion[]; funciona?: string; evita?: string; pie: 'derecho' | 'izquierdo' | 'ambos'; estado: EstadoJugador;
   imagen: boolean; imagenHasta?: string; informe?: { bien: string; mejora: string; casa: string }; objetivo: string; familia: { nombre: string; email: string; tel: string }; notas: Observacion[];
 }
 
@@ -93,7 +97,7 @@ export interface Equipo {
   diaPartido: number; rival: string; licencia: 'C' | 'B' | 'A' | 'Pro';
   /** Contenido elegido para un día concreto. Si falta, lo decide la semana. */
   focos?: Record<number, Momento[]>;
-  modalidad?: 'F11' | 'F8' | 'F7' | 'Sala'; genero?: 'jugadores' | 'jugadoras'; competicion?: string; sistema?: string; vienen?: number; porteros?: number; espacio?: string; material?: string; escudo?: string; uno?: string; dos?: string; vestir?: boolean; inventario?: Partial<Record<string, number>>;
+  modalidad?: 'F11' | 'F8' | 'F7' | 'Sala'; genero?: 'jugadores' | 'jugadoras'; competicion?: string; sistema?: string; vienen?: number; porteros?: number; espacio?: string; material?: string; escudo?: string; fotos?: { equipo?: string; aficion?: string }; uno?: string; dos?: string; vestir?: boolean; inventario?: Partial<Record<string, number>>;
 }
 
 // --- Partidos
@@ -109,7 +113,7 @@ export interface Partido {
 export interface EquipoL { id: string; n: string; oficial: string; campo: string; dir: string; cesped: string; uno: string; dos: string; retirado?: boolean }
 export interface PartidoL { j: number; f: string; h?: string; l: string; v: string; gl?: number; gv?: number; est?: 'retirado' | 'suspendido' }
 export interface FilaL { eq: string; pos: number; pts: number; pj: number; g: number; e: number; p: number; gf: number; gc: number; racha: string }
-export interface Liga { nombre: string; temporada: string; fecha: string; jornada: number; propio: string; fuente: string; equipos: EquipoL[]; partidos: PartidoL[]; tabla: FilaL[]; goleadores: { n: string; eq: string; pj: number; g: number; pen: number }[]; sanciones: { f: string; eq: string; n: string; partidos: number; dorsal?: number }[]; plantilla?: { d: number; n: string; p: string }[]; cierra?: string[]; abre?: [string, string, string, string][] }
+export interface Liga { nombre: string; temporada: string; fecha: string; jornada: number; propio: string; fuente: string; equipos: EquipoL[]; partidos: PartidoL[]; tabla: FilaL[]; goleadores: { n: string; eq: string; pj: number; g: number; pen: number }[]; sanciones: { f: string; eq: string; n: string; partidos: number; dorsal?: number }[]; plantilla?: { d: number; n: string; p: string }[]; ultima?: string; novedades?: string[]; cierra?: string[]; abre?: [string, string, string, string][] }
 // --- Curso
 export interface HoraC { id: string; fecha: string; parte: string; horas: number; que: string; aprendi: string; sesionId?: string }
 export interface PiezaC { id: string; t: string; meta: number; vence: string; hecha: boolean; nota: string; tareas: string[]; imagenes: string[] }
@@ -137,7 +141,7 @@ export interface Estado {
   jugadas: Jugada[]; ocultas: string[]; ajustes: Ajustes; saberes: Saber[]; apagadas: string[]; propuestas: Propuesta[]; mejoras: Mejora[];
   gobierno: Gobierno; charla: Turno[]; escenarios: Record<string, { plan: string; jugada: string }>;
   partidos: Partido[]; curso: Curso; videos: VideoP[]; etiquetas: Etiqueta[]; modelo: Partial<Record<Momento, string>>; enviados: Enviado[]; avisosOff: string[];
-  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean; liga?: Liga; chatOtros?: string[];
+  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean; liga?: Liga; chatOtros?: string[]; marca?: string;
 }
 
 let cuenta = 0;

@@ -4,7 +4,7 @@ import { Dictar, Pestanas } from '../componentes/ui';
 import { Pizarra } from '../componentes/Pizarra';
 import { MOMENTOS_FRASE, type MomentoFrase } from '../contenido/frases';
 import { conNombre, frasesDe, proponer } from '../frasesDia';
-import { edadDe, nuevoId, type Campo as TCampo, type Sesion, type Valor } from '../modelo';
+import { llama, edadDe, nuevoId, type Campo as TCampo, type Sesion, type Valor } from '../modelo';
 import { pensarSola } from '../ia/agente';
 import { comprimir, grupos, jugadoresDe, media, reloj, reparto, suma } from '../reglas';
 import { proponerDeDatos, todas, visibles } from '../evolucion';
@@ -72,11 +72,11 @@ export function Campo() {
 function Gente({ s, ses }: { s: Sesion; ses: (f: (x: Sesion) => Sesion) => void }) {
   const js = useEstado((x) => x.jugadores), [n, cuantos] = useState(2), [g, haz] = useState<string[][]>([]);
   const pueden = js.filter((j) => j.estado === 'disponible' || j.estado === 'tocado'), no = js.filter((j) => j.estado === 'lesionado' || j.estado === 'ausente');
-  const estan = pueden.filter((j) => !s.faltan.includes(j.id)), et = (id: string) => { const j = js.find((x) => x.id === id); return j ? `${j.dorsal} ${j.nombre}` : ''; };
+  const estan = pueden.filter((j) => !s.faltan.includes(j.id)), et = (id: string) => { const j = js.find((x) => x.id === id); return j ? `${j.dorsal} ${llama(j)}` : ''; };
   if (!js.length) return <p>Añade tu plantilla en Equipo para pasar lista.</p>;
   return <div className="pila g"><section className="pila"><p><strong>Han venido {estan.length} de {pueden.length}.</strong> Toca a quien falte.</p>
-    <div className="asis">{pueden.map((j) => { const f = s.faltan.includes(j.id); return <button key={j.id} className={f ? 'no' : ''} aria-pressed={!f} onClick={() => ses((x) => ({ ...x, faltan: f ? x.faltan.filter((y) => y !== j.id) : [...x.faltan, j.id] }))}>{j.dorsal}<span>{j.nombre}{j.estado === 'tocado' ? ' *' : ''}</span></button>; })}</div>
-    {pueden.some((j) => j.estado === 'tocado') && <p className="nota">* Con molestias.</p>}{!!no.length && <p className="nota">No cuentan hoy: {no.map((j) => j.nombre || j.dorsal).join(', ')}.</p>}</section>
+    <div className="asis">{pueden.map((j) => { const f = s.faltan.includes(j.id); return <button key={j.id} className={f ? 'no' : ''} aria-pressed={!f} onClick={() => ses((x) => ({ ...x, faltan: f ? x.faltan.filter((y) => y !== j.id) : [...x.faltan, j.id] }))}>{j.dorsal}<span>{llama(j)}{j.estado === 'tocado' ? ' *' : ''}</span></button>; })}</div>
+    {pueden.some((j) => j.estado === 'tocado') && <p className="nota">* Con molestias.</p>}{!!no.length && <p className="nota">No cuentan hoy: {no.map((j) => llama(j) || j.dorsal).join(', ')}.</p>}</section>
     <section className="pila"><h2>Hacer grupos</h2><div className="fila">{[2, 3, 4].map((k) => <button key={k} className={'b p' + (n === k ? ' on' : '')} aria-pressed={n === k} onClick={() => cuantos(k)}>{k} grupos</button>)}<button className="b p si" onClick={() => haz(grupos(estan.map((j) => j.id), n))}>Repartir</button></div>
       {!!g.length && <div className="dos">{g.map((x, i) => <div key={i} className="caja"><h3>Grupo {i + 1}</h3><p>{x.map(et).join(', ')}</p></div>)}</div>}</section></div>;
 }
@@ -102,8 +102,8 @@ function Cierre({ s, ses, vuelve }: { s: Sesion; ses: (f: (x: Sesion) => Sesion)
     <Balance s={s} />
     <section>{s.bloques.map((b) => <div key={b.id} className="lin fila entre"><strong style={{ flex: '1 1 220px' }}>{b.titulo}</strong><div className="fila" style={{ gap: 6 }}>{VAL.map(([k, n]) => <button key={k} className={'b p' + (s.valor[b.id] === k ? ' on' : '')} aria-pressed={s.valor[b.id] === k} onClick={() => ses((x) => ({ ...x, valor: { ...x.valor, [b.id]: k } }))}>{n}</button>)}</div></div>)}</section>
     {!!js.length && <section className="pila"><h2>Esfuerzo de cada jugador, de 1 a 10</h2><p className="suave">Pásales la tablet uno a uno. Respondidos: {r.length} de {js.length}{r.length ? `. Media ${media(r).toFixed(1).replace('.', ',')}` : ''}.</p>
-      <div className="asis">{js.map((x) => <button key={x.id} className={x.id === q ? '' : 'no'} aria-pressed={x.id === q} onClick={() => quien(x.id)}>{x.dorsal} {s.rpe[x.id] ? `· ${s.rpe[x.id]}` : ''}<span>{x.nombre}</span></button>)}</div>
-      {j && <div className="caja pila"><h3>{j.nombre || `Dorsal ${j.dorsal}`}: ¿cuánto te ha costado?</h3><div className="asis peq">{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <button key={n} className={s.rpe[q] === n ? '' : 'no'} onClick={() => { ses((x) => ({ ...x, rpe: { ...x.rpe, [q]: n } })); const i = js.findIndex((x) => x.id === q); if (js[i + 1]) quien(js[i + 1].id); }}>{n}</button>)}</div><p className="nota">1, muy fácil. 5, duro. 10, lo máximo que puedes dar.</p></div>}</section>}
+      <div className="asis">{js.map((x) => <button key={x.id} className={x.id === q ? '' : 'no'} aria-pressed={x.id === q} onClick={() => quien(x.id)}>{x.dorsal} {s.rpe[x.id] ? `· ${s.rpe[x.id]}` : ''}<span>{llama(x)}</span></button>)}</div>
+      {j && <div className="caja pila"><h3>{llama(j) || `Dorsal ${j.dorsal}`}: ¿cuánto te ha costado?</h3><div className="asis peq">{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <button key={n} className={s.rpe[q] === n ? '' : 'no'} onClick={() => { ses((x) => ({ ...x, rpe: { ...x.rpe, [q]: n } })); const i = js.findIndex((x) => x.id === q); if (js[i + 1]) quien(js[i + 1].id); }}>{n}</button>)}</div><p className="nota">1, muy fácil. 5, duro. 10, lo máximo que puedes dar.</p></div>}</section>}
     <section className="caja osc pila"><p className="frase">Una palabra cada uno: ¿qué os lleváis hoy?</p></section>
     <div className="fila"><button className="b si" onClick={() => { ses((x) => ({ ...x, hecha: true })); cambiar((x) => proponerDeDatos({ ...x, campo: null })); pensarSola(); location.hash = 'hoy'; dispatchEvent(new CustomEvent('aviso', { detail: `Sesión guardada: ${suma(s.bloques)} minutos` })); }}>Guardar y cerrar la sesión</button><button className="b" onClick={vuelve}>Volver al campo</button></div>
   </main>;
@@ -116,8 +116,8 @@ function Atencion({ s, ses }: { s: Sesion; ses: (f: (x: Sesion) => Sesion) => vo
   if (!js.length) return <p>Añade tu plantilla en Equipo para usar esto.</p>;
   return <div className="pila"><p>Cada vez que te dirijas a un jugador, toca su nombre. Al final verás a quién no le has dicho nada.</p>
     <div className="fila" style={{ gap: 6 }}><button className={'b' + (k === 'bien' ? ' on' : '')} aria-pressed={k === 'bien'} onClick={() => tipo('bien')}>Le animo</button><button className={'b' + (k === 'corrige' ? ' on' : '')} aria-pressed={k === 'corrige'} onClick={() => tipo('corrige')}>Le corrijo</button><button className="b p" disabled={!Object.keys(a).length} onClick={() => ses((x) => ({ ...x, atencion: {} }))}>Empezar de cero</button></div>
-    <div className="asis">{js.map((j) => <button key={j.id} className={a[j.id] ? '' : 'no'} onClick={() => ses((x) => { const y = x.atencion?.[j.id] ?? { bien: 0, corrige: 0 }; return { ...x, atencion: { ...x.atencion, [j.id]: { ...y, [k]: y[k] + 1 } } }; })}>{j.dorsal}{e.ajustes.mirar.includes(j.id) ? ' ★' : ''}<span>{j.nombre}</span><span>{a[j.id] ? `${a[j.id].bien} y ${a[j.id].corrige}` : 'nada'}</span></button>)}</div>
-    <p><strong>{suma2('bien')} ánimos y {suma2('corrige')} correcciones.</strong> {sin.length ? `Sin una palabra: ${sin.map((j) => j.nombre || j.dorsal).join(', ')}.` : 'Les has hablado a todos.'}</p><p className="nota">El primer número son ánimos y el segundo, correcciones.{e.ajustes.mirar.length ? ' La estrella marca en quién querías fijarte.' : ''}</p></div>;
+    <div className="asis">{js.map((j) => <button key={j.id} className={a[j.id] ? '' : 'no'} onClick={() => ses((x) => { const y = x.atencion?.[j.id] ?? { bien: 0, corrige: 0 }; return { ...x, atencion: { ...x.atencion, [j.id]: { ...y, [k]: y[k] + 1 } } }; })}>{j.dorsal}{e.ajustes.mirar.includes(j.id) ? ' ★' : ''}<span>{llama(j)}</span><span>{a[j.id] ? `${a[j.id].bien} y ${a[j.id].corrige}` : 'nada'}</span></button>)}</div>
+    <p><strong>{suma2('bien')} ánimos y {suma2('corrige')} correcciones.</strong> {sin.length ? `Sin una palabra: ${sin.map((j) => llama(j) || j.dorsal).join(', ')}.` : 'Les has hablado a todos.'}</p><p className="nota">El primer número son ánimos y el segundo, correcciones.{e.ajustes.mirar.length ? ' La estrella marca en quién querías fijarte.' : ''}</p></div>;
 }
 
 /** Llueve, faltan jugadores o te quitan medio campo: rehace lo que queda. */
@@ -131,5 +131,5 @@ function Plan({ s, ses, desde, hecho, estan }: { s: Sesion; ses: (f: (x: Sesion)
 function Balance({ s }: { s: Sesion }) {
   const e = useEstado((x) => x), t = Object.values(s.real ?? {}).reduce((a, b) => a + b, 0), a = s.atencion ?? {}, sin = Object.keys(a).length ? e.jugadores.filter((j) => (j.estado === 'disponible' || j.estado === 'tocado') && !s.faltan.includes(j.id) && !a[j.id]) : [];
   if (!s.habla && !Object.keys(a).length) return null;
-  return <section className="caja"><h2>Tu espejo</h2>{!!s.habla && <p style={{ marginTop: 8 }}><strong>Has hablado {reloj(s.habla)}.</strong>{t > 120 ? ` Es el ${Math.min(100, Math.round(s.habla / t * 100))} % de la sesión.` : ''}</p>}{!!Object.keys(a).length && <p style={{ marginTop: 8 }}>{sin.length ? <><strong>No le has dicho nada a {sin.map((j) => j.nombre || j.dorsal).join(', ')}.</strong> Acércate antes de que se vayan.</> : <strong>Les has hablado a todos.</strong>}</p>}</section>;
+  return <section className="caja"><h2>Tu espejo</h2>{!!s.habla && <p style={{ marginTop: 8 }}><strong>Has hablado {reloj(s.habla)}.</strong>{t > 120 ? ` Es el ${Math.min(100, Math.round(s.habla / t * 100))} % de la sesión.` : ''}</p>}{!!Object.keys(a).length && <p style={{ marginTop: 8 }}>{sin.length ? <><strong>No le has dicho nada a {sin.map((j) => llama(j) || j.dorsal).join(', ')}.</strong> Acércate antes de que se vayan.</> : <strong>Les has hablado a todos.</strong>}</p>}</section>;
 }

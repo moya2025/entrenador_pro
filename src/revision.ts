@@ -1,4 +1,5 @@
 // La semana en cifras: lo que ha pasado, lo que falta y lo que toca. Solo con datos guardados.
+import { llama } from './modelo';
 import { GRUPOS_FASE } from './contenido/fases';
 import type { Estado, Momento } from './modelo';
 import { todas } from './evolucion';
@@ -8,7 +9,7 @@ import { deIso, enTexto, iso, media, suma } from './reglas';
 const f1 = (n: number) => n.toFixed(1).replace('.', ',');
 export interface Revision { lunes: string; cifras: { t: string; v: string }[]; bien: string[]; ojo: string[]; toca: { t: string; h: string }[]; fases: { t: string; min: number }[] }
 export function revision(e: Estado, lunes: string, hoy = iso(new Date())): Revision {
-  const ds = semanaDe(e, deIso(lunes)), fs = ds.map((d) => d.fecha), ss = e.sesiones.filter((s) => fs.includes(s.fecha)), h = ss.filter((s) => s.hecha), ps = e.partidos.filter((p) => p.estado === 'acabado' && fs.includes(p.fecha)), ts = todas(e), pueden = e.jugadores.filter((j) => j.estado === 'disponible' || j.estado === 'tocado'), nom = (id: string) => { const j = e.jugadores.find((x) => x.id === id); return j ? j.nombre || `el ${j.dorsal}` : ''; };
+  const ds = semanaDe(e, deIso(lunes)), fs = ds.map((d) => d.fecha), ss = e.sesiones.filter((s) => fs.includes(s.fecha)), h = ss.filter((s) => s.hecha), ps = e.partidos.filter((p) => p.estado === 'acabado' && fs.includes(p.fecha)), ts = todas(e), pueden = e.jugadores.filter((j) => j.estado === 'disponible' || j.estado === 'tocado'), nom = (id: string) => { const j = e.jugadores.find((x) => x.id === id); return j ? llama(j) || `el ${j.dorsal}` : ''; };
   const rp = h.flatMap((s) => Object.values(s.rpe)), asis = h.length && pueden.length ? media(h.map((s) => pueden.filter((j) => !s.faltan.includes(j.id)).length / pueden.length)) * 100 : 0;
   const fase = new Map<string, number>(); for (const s of ss) for (const b of s.bloques) { const m = ts.find((t) => t.id === b.tareaId)?.momento as Momento | undefined, g = m && GRUPOS_FASE[m]; if (g) fase.set(g, (fase.get(g) ?? 0) + b.minutos); }
   const cifras = [{ t: 'Sesiones hechas', v: `${h.length} de ${ds.filter((d) => d.tipo === 'entreno').length}` }]; if (h.length) cifras.push({ t: 'Minutos entrenados', v: String(h.reduce((a, s) => a + suma(s.bloques), 0)) }); if (asis) cifras.push({ t: 'Asistencia', v: `${Math.round(asis)} %` }); if (rp.length) cifras.push({ t: 'Esfuerzo medio', v: f1(media(rp)) }); for (const p of ps) { const m = marcador(p); cifras.push({ t: `Contra ${p.rival || 'el rival'}`, v: `${m.gf} - ${m.gc}` }); }

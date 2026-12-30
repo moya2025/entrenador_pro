@@ -47,10 +47,10 @@ const palabras = (s: string) => llano(s).split(/[ \n,-]+/).filter((w) => w.lengt
 /** De quién es ese contacto: lo que ya me dijiste o, si no, el nombre cuando solo encaja con uno. */
 export function deQuien(js: Jugador[], quien: string): Jugador | undefined {
   const k = llano(quien), ya = js.find((j) => (j.wa ?? '').split('|').includes(k)); if (ya) return ya; const ws = palabras(quien); if (!ws.length) return undefined;
-  const n = js.map((j) => ({ j, n: palabras(j.nombre).filter((w) => ws.includes(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n); return n[0] && n[0].n > (n[1]?.n ?? 0) ? n[0].j : undefined;
+  const n = js.map((j) => ({ j, n: [...palabras(j.nombre), ...palabras(j.mote ?? '')].filter((w) => ws.includes(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n); return n[0] && n[0].n > (n[1]?.n ?? 0) ? n[0].j : undefined;
 }
 /** Si el mensaje nombra a otro jugador, habla de él: «Adam no puede ir». */
-const nombrado = (js: Jugador[], texto: string) => { const ws = palabras(texto), xs = js.filter((j) => { const p = palabras(j.nombre)[0]; return p && ws.includes(p); }); return xs.length === 1 ? xs[0] : undefined; };
+const nombrado = (js: Jugador[], texto: string) => { const ws = palabras(texto), xs = js.filter((j) => { const p = [palabras(j.nombre)[0], ...palabras(j.mote ?? '')]; return p.some((w) => w && ws.includes(w)); }); return xs.length === 1 ? xs[0] : undefined; };
 export interface Lectura { desde: number; total: number; resp: { id: string; dice: Dice; texto: string; quien: string }[]; sin: { quien: string; dice: Dice; texto: string }[]; preguntas: { quien: string; texto: string; salud: boolean; t: number }[] }
 export function leeRespuestas(e: Pick<Estado, 'jugadores' | 'equipo' | 'chatOtros'>, ms: MensajeW[], p?: Partido): Lectura {
   const yo = palabras(e.equipo.entrenador)[0], mio = (q: string) => /^(tu|you|yo)$/.test(llano(q)) || (!!yo && palabras(q)[0] === yo), aviso = (m: MensajeW) => /^\*?CONVOCATORIA/.test(m.texto);
