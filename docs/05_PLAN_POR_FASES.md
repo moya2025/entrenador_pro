@@ -61,6 +61,13 @@ Liga que se actualiza sola dentro de la versión privada, con comprobación de c
 | Tarea nueva | «El bloque contra el balón: bascular de banda a banda» |
 | Sin probar | Reproducción de YouTube en un móvil real |
 
+### Versión 1.5 (1-1-2027)
+
+- Un partido anulado o aplazado ya no desaparece: se ve en Inicio, Semana, Partidos y Liga con su motivo y la fecha que tenía.
+- Se puede marcar a mano que no se juega, con el motivo, la fecha nueva si la hay y el aviso para el grupo.
+- Lo que escribes tú se respeta cuando llega la lectura de la liga.
+- Mi agenda: planes fuera del equipo, cruzados con entrenamientos y partidos. Con hora por confirmar, mira cada día y cada hora posibles.
+
 ## Fase 0 en detalle
 
 1. Estructura del repositorio, pruebas e integración continua.

@@ -21,13 +21,18 @@ function conSesionesDe(e: Estado, p: Estado): Estado {
   const libres = [...new Set([...(e.libres ?? []), ...(p.libres ?? [])])].sort(), van = new Set(p.sesiones.map((s) => s.fecha)), sem = new Set(p.semanas.map((w) => w.lunes));
   return { ...e, libres, sesiones: [...e.sesiones.filter((s) => s.hecha || (!s.guion?.n && !van.has(s.fecha) && !libres.includes(s.fecha))), ...p.sesiones], semanas: [...e.semanas.filter((w) => !sem.has(w.lunes)), ...p.semanas] };
 }
+/** Corrige la hora de entreno solo donde seguía la que puse yo. */
+const conHora = (e: Estado, h?: [string, string]): Estado => (!h || e.equipo.hora !== h[0] ? e : { ...e, equipo: { ...e.equipo, hora: h[1] }, sesiones: e.sesiones.map((s) => (s.hecha || s.hora !== h[0] ? s : { ...s, hora: h[1], ...(s.aviso ? { aviso: s.aviso.replaceAll(h[0], h[1]) } : {}) })) });
+/** Suma citas a tu agenda. Las que ya están se quedan como las tengas. */
+const conCitas = (e: Estado, cs?: Estado['citas']): Estado => (cs?.length ? { ...e, citas: [...(e.citas ?? []), ...cs.filter((c) => !e.citas?.some((x) => x.id === c.id))] } : e);
 /** Añade lo que falte sin pisar nada tuyo: escudo, colores, fotos, liga y plantilla. Y quita las fichas vacías. */
 export function completa(e: Estado, p: Estado): Estado {
   const q = e.equipo, o = p.equipo, sinEscudo = !q.escudo, x: Estado = { ...e, marca: p.marca, sesiones: e.sesiones.length ? e.sesiones : p.sesiones, gestiones: e.gestiones.length ? e.gestiones : p.gestiones, modelo: Object.values(e.modelo).some(Boolean) ? e.modelo : p.modelo, equipo: { ...q, escudo: q.escudo ?? o.escudo, fotos: { ...o.fotos, ...q.fotos }, ...(sinEscudo ? { uno: o.uno, dos: o.dos, vestir: o.vestir } : {}), club: q.club || o.club, entrenador: q.entrenador || o.entrenador } };
-  const y = p.liga && (e.liga?.fecha ?? '') <= p.liga.fecha && !e.liga?.ultima ? sincroniza(x, p.liga) : x, oficiales = p.liga?.plantilla?.length ?? 0, z = oficiales > 10 ? quitaJugadores(y, vacias(y)) : y, g = p.liga ? { ...z, gestiones: ponGestiones(z.gestiones, p.liga) } : z;
+  // Con la liga ya en marcha no se pisa: se repasa para que aparezca lo que antes se escondía, como un partido anulado.
+  const y = e.liga?.ultima ? sincroniza(x, e.liga) : p.liga && (e.liga?.fecha ?? '') <= p.liga.fecha ? sincroniza(x, p.liga) : x, oficiales = p.liga?.plantilla?.length ?? 0, z = oficiales > 10 ? quitaJugadores(y, vacias(y)) : y, g0 = p.liga ? { ...z, gestiones: ponGestiones(z.gestiones, p.liga) } : z, g = conCitas(conHora(g0, p.retoca?.hora), p.citas);
   // Un cambio de calendario que has pedido: solo mueve lo que no se ha entrenado.
   // Si ya tenías el programa anterior, solo se cambian las sesiones nombradas. Tu hora, tus notas y las faltas se quedan.
-  if (p.retoca && e.marca && e.marca >= p.retoca.desde) return { ...g, sesiones: g.sesiones.map((s) => { const n = !s.hecha && p.retoca!.fechas.includes(s.fecha) && p.sesiones.find((q) => q.fecha === s.fecha); return n ? { ...n, id: s.id, hora: s.hora, faltan: s.faltan, notas: s.notas, rpe: s.rpe } : s; }) };
+  if (p.retoca && e.marca && e.marca >= p.retoca.desde) return p.retoca.hasta && e.marca >= p.retoca.hasta ? g : { ...g, sesiones: g.sesiones.map((s) => { const n = !s.hecha && p.retoca!.fechas.includes(s.fecha) && p.sesiones.find((q) => q.fecha === s.fecha); return n ? { ...n, id: s.id, hora: s.hora, faltan: s.faltan, notas: s.notas, rpe: s.rpe } : s; }) };
   return p.sustituye && !g.sesiones.some((s) => s.hecha && s.guion?.n) ? conSesionesDe(g, p) : g;
 }
 /** Se hace solo, una vez por cada versión de los datos. */

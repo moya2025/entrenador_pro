@@ -9,7 +9,10 @@ import { responderSinIA } from '../src/ia/agente';
 import { filtrar } from '../src/ia/filtro';
 import { apunta, cierraPartido, comoVamos, filaL, leerPegado, ligaDeArchivo, ligaDesdeTabla, mios, rivalDe, ropa, sancionados, sincroniza } from '../src/liga';
 import { estadoInicial, jugadorNuevo, type Liga } from '../src/modelo';
-import { corto, marcador, partidoNuevo, proximo, pueden, textoConvocatoria, revisarConvocatoria, temporada } from '../src/partidos';
+import { corto, marcador, partidoNuevo, proximo, pueden, seJuega, semanaDe, sinJugar, textoNoSeJuega, textoConvocatoria, revisarConvocatoria, temporada } from '../src/partidos';
+import { avisos } from '../src/avisos';
+import { cruce, miraCita, ponHoras, porVenir } from '../src/agenda';
+import { deIso } from '../src/reglas';
 import { deflateRawSync } from 'node:zlib';
 
 // Todo inventado: ni los equipos ni las personas existen.
@@ -23,15 +26,15 @@ const base = () => ({ ...estadoInicial(), listo: true, equipo: { ...estadoInicia
 describe('liga', () => {
   it('monta calendario, resultados y plantilla, y repetirlo no duplica', () => {
     const e = sincroniza(base(), L), p = proximo(e, '2030-11-12')!;
-    expect(e.partidos.length).toBe(4); expect([p.rival, p.fecha, p.hora, p.casa]).toEqual(['Molino', '2030-11-16', '18:30', true]); expect(e.equipo.diaPartido).toBe(5);
+    expect(e.partidos.length).toBe(5); expect(e.partidos.filter(seJuega).length).toBe(4); expect([p.rival, p.fecha, p.hora, p.casa]).toEqual(['Molino', '2030-11-16', '18:30', true]); expect(e.equipo.diaPartido).toBe(5);
     expect(marcador(e.partidos.find((x) => x.rivalId === 'cc' && !x.casa)!)).toEqual({ gf: 0, gc: 4 }); expect(temporada(e).r).toEqual({ g: 0, e: 0, p: 2, gf: 1, gc: 7 }); expect(temporada(e).posible).toBe(0);
     expect(e.jugadores.map((j) => [j.dorsal, !!j.porVer])).toEqual([[1, false], [7, false], [9, true]]);
     const f = sincroniza({ ...e, partidos: e.partidos.map((x) => (x.id === p.id ? { ...x, plan: 'Mi plan', convocados: [e.jugadores[0].id] } : x)), jugadores: e.jugadores.map((j) => (j.dorsal === 7 ? { ...j, puesto: 'Delantero', nombre: 'Pau F.' } : j)) }, { ...L, fecha: '2030-11-13', partidos: L.partidos.map((x) => (x.j === 3 ? { ...x, h: '17:00' } : x)) }), q = proximo(f, '2030-11-12')!;
-    expect([f.partidos.length, f.jugadores.length, q.hora, q.plan, q.convocados.length, f.jugadores[1].nombre, f.jugadores[1].puesto]).toEqual([4, 3, '17:00', 'Mi plan', 1, 'Pau F.', 'Delantero']);
+    expect([f.partidos.length, f.jugadores.length, q.hora, q.plan, q.convocados.length, f.jugadores[1].nombre, f.jugadores[1].puesto]).toEqual([5, 3, '17:00', 'Mi plan', 1, 'Pau F.', 'Delantero']);
   });
-  it('actualiza los partidos que ya había escrito a mano y quita los que no se juegan', () => {
+  it('actualiza los partidos que ya había escrito a mano y deja a la vista los que no se juegan', () => {
     const b = base(), e = sincroniza({ ...b, partidos: [{ ...partidoNuevo(b, '2030-11-17'), rival: 'U.D. Molino', casa: true, notas: 'x' }, { ...partidoNuevo(b, '2030-12-01'), rival: 'C.F. Puerto Alto', casa: false }] }, L);
-    expect(e.partidos.length).toBe(4); expect(e.partidos.find((x) => x.notas === 'x')!.fecha).toBe('2030-11-16'); expect(e.partidos.some((x) => x.rival.includes('Puerto'))).toBe(false);
+    expect(e.partidos.length).toBe(5); expect(e.partidos.find((x) => x.notas === 'x')!.fecha).toBe('2030-11-16'); expect(e.partidos.find((x) => x.rival.includes('Puerto'))).toMatchObject({ estado: 'anulado' }); expect(e.partidos.find((x) => x.rival.includes('Puerto'))!.motivo).toMatch(/retirado/);
   });
   it('la sanción se cumple al jugar y avisa en la convocatoria', () => {
     const e = sincroniza(base(), L), p = proximo(e, '2030-11-12')!, j = e.jugadores[1]; expect(sancionados(e)).toEqual([{ id: j.id, quedan: 1, f: '2030-11-12' }]);
@@ -119,5 +122,33 @@ describe('actualización automática', () => {
   it('quita fichas vacías sin dejar rastro y respeta las usadas', () => {
     const n = [jugadorNuevo(20), { ...jugadorNuevo(21), objetivo: 'Mirar antes' }, { ...jugadorNuevo(22), mote: 'Chispa' }], e = { ...e0, jugadores: [...e0.jugadores, ...n], partidos: e0.partidos.map((p) => ({ ...p, convocados: n.map((j) => j.id), once: { 1: n[0].id } })) }; expect(vacias(e)).toEqual([n[0].id]);
     const f = quitaJugadores(e, vacias(e)); expect(f.jugadores.length).toBe(5); expect(f.partidos.every((p) => p.convocados.length === 2 && !Object.keys(p.once).length)).toBe(true);
+  });
+});
+
+const crearCopiaDe = (e: unknown) => JSON.stringify({ app: 'entrenador-pro', fecha: '', datos: e });
+describe('anulados, aplazados y agenda', () => {
+  const lee = (e: ReturnType<typeof base>, partidos: unknown[], u = '2030-11-13T20:00:00Z', mas = {}) => aplicaLectura(e, { estado: { propio: 'aa', ultima: u }, 'jornada-3': { j: 3, partidos }, ...mas } as never);
+  it('un partido anulado no cuenta, pero se ve con su motivo', () => {
+    const e = sincroniza(base(), L), n = e.partidos.find((p) => p.estado === 'anulado')!; expect(avisos(e, n.fecha, 0).some((x) => x.tipo === 'partido')).toBe(false); expect(proximo({ partidos: [n] }, '2030-01-01')).toBeUndefined();
+    expect(semanaDe(e, deIso(n.fecha)).find((d) => d.fecha === n.fecha)).toMatchObject({ tipo: 'descanso', foco: `No se juega: ${n.rival}` }); expect(sinJugar(e, '2030-11-12').map((p) => p.id)).toEqual([n.id]); expect(temporada(e).n).toBe(2);
+    expect(responderSinIA(e, '¿Qué pasó con el partido que se canceló?').t).toMatch(/no se juega.*retirado/i); expect(responderSinIA(e, '¿Quién está suspendido?').t).toMatch(/Pau Ferrer/);
+    expect(textoNoSeJuega(e, n)).toMatch(/NO SE JUEGA[\s\S]*Motivo/);
+  });
+  it('aplazar: queda sin fecha, respeta tu motivo y vuelve con la fecha nueva', () => {
+    let e = lee(sincroniza(base(), L) as never, [{ l: 'aa', v: 'cc', f: '2030-11-16', est: 'aplazado', motivo: 'Campo inundado' }]); let p = e.partidos.find((x) => x.rivalId === 'cc' && x.casa)!; expect([p.estado, p.motivo]).toEqual(['aplazado', 'Campo inundado']); expect(e.liga!.novedades![0]).toMatch(/aplazado.*Campo inundado/); expect(proximo(e, '2030-11-12')?.rivalId).not.toBe('cc');
+    e = { ...e, partidos: e.partidos.map((x) => (x.id === p.id ? { ...x, motivo: 'Lo pidió el Molino', plan: 'Mi plan' } : x)) }; e = lee(e as never, [{ l: 'aa', v: 'cc', f: '2030-11-27', h: '20:00' }], '2030-11-20T20:00:00Z'); p = e.partidos.find((x) => x.id === p.id)!;
+    expect(p).toMatchObject({ estado: 'previo', fecha: '2030-11-27', hora: '20:00', antes: '2030-11-16', motivo: 'Lo pidió el Molino', plan: 'Mi plan' }); expect(leerCopia(crearCopiaDe(e)).partidos.find((x) => x.id === p.id)!.antes).toBe('2030-11-16');
+    const f = lee(sincroniza(base(), L) as never, [{ l: 'aa', v: 'cc', f: '2030-11-17', h: '10:00' }]); expect(f.partidos.find((x) => x.rivalId === 'cc' && x.casa)!.antes).toBeUndefined();
+  });
+  it('lo que anulas tú no lo revive una lectura normal', () => {
+    let e = sincroniza(base(), L); const p = e.partidos.find((x) => x.rivalId === 'cc' && x.casa)!; e = { ...e, partidos: e.partidos.map((x) => (x.id === p.id ? { ...x, estado: 'anulado', motivo: 'Sin árbitro' } : x)) }; e = lee(e as never, [{ l: 'aa', v: 'cc', f: '2030-11-16', h: '18:30' }]); expect(e.partidos.find((x) => x.id === p.id)).toMatchObject({ estado: 'anulado', motivo: 'Sin árbitro' });
+    e = lee(e as never, [{ l: 'aa', v: 'cc', f: '2030-11-16', gl: 2, gv: 1 }], '2030-11-18T20:00:00Z'); expect(e.partidos.find((x) => x.id === p.id)).toMatchObject({ estado: 'acabado', final: [2, 1] });
+  });
+  it('cruza tus planes con entrenos y partidos', () => {
+    const b = sincroniza(base(), L), e = { ...b, equipo: { ...b.equipo, dias: [1, 3], hora: '21:00', duracion: 90 } }; // partido: 16-11-2030 a las 18:30, llegada 17:30
+    expect(cruce(e, '2030-11-16', '14:00').n).toBe('justo'); expect(cruce(e, '2030-11-16', '12:00').n).toBe('libre'); expect(cruce(e, '2030-11-16', '16:15').n).toBe('choca'); expect(cruce(e, '2030-11-16', '19:30').n).toBe('choca'); expect(cruce(e, '2030-11-19', '18:45').n).toBe('choca'); expect(cruce(e, '2030-11-19', '18:00').n).toBe('justo'); expect(cruce(e, '2030-11-20', '21:00').n).toBe('libre'); expect(cruce({ ...e, libres: ['2030-11-19'] }, '2030-11-19', '21:00').n).toBe('libre');
+    const c = { id: 'x', t: 'Estadio - Visitante', f: '2030-11-17', opciones: [{ f: '2030-11-15', hs: ['21:00'] }, { f: '2030-11-16', hs: ['14:00', '18:30'] }, { f: '2030-11-17', hs: ['14:00', '21:00'] }] }, r = miraCita(e, c); expect(r.n).toBe('duda'); expect(r.xs.join(' ')).toMatch(/Sin problema: viernes.*domingo.*coincide a las 18:30; llegas justo a las 14:00/s);
+    const o = ponHoras([c], [{ id: 'x', f: '2030-11-16', h: '16:15' }, { id: 'otro', f: 'mal' }]); expect(o.citas![0]).toMatchObject({ f: '2030-11-16', h: '16:15' }); expect(o.citas![0].opciones).toBeUndefined(); expect(miraCita(e, o.citas![0]).n).toBe('choca'); expect(ponHoras([c], [{ id: 'x', f: 'ayer', h: '9' }]).dice).toEqual([]);
+    const g = lee({ ...e, citas: [c] } as never, [], '2030-11-13T20:00:00Z', { citas: { lista: [{ id: 'x', f: '2030-11-16', h: '16:15' }] } }); expect(g.citas![0].h).toBe('16:15'); expect(g.liga!.novedades!.join()).toMatch(/Estadio - Visitante/); expect(avisos(g, '2030-11-12', 7).some((x) => x.tipo === 'cita' && x.hora === '16:15')).toBe(true); expect(porVenir(g, '2030-11-17')).toEqual([]); expect(responderSinIA(g, '¿Puedo ir al estadio?').t).toMatch(/Coincide/);
   });
 });

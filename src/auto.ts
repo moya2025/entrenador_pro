@@ -1,6 +1,7 @@
 // La liga se pone al día sola. Una tarea programada deja los datos en el espacio privado de la aplicación y aquí se comprueban y se aplican.
 import { cambiar, useEstado, ver } from './almacen';
-import { filaL, jugadoL, mios, nombreL, sancionados, sincroniza } from './liga';
+import { ponHoras } from './agenda';
+import { filaL, jugadoL, mios, motivoL, nombreL, sancionados, seAplaza, sincroniza } from './liga';
 import type { Estado, FilaL, Liga, PartidoL } from './modelo';
 import { enTexto } from './reglas';
 
@@ -17,7 +18,7 @@ export function juntar(L: Liga, docs: Record<string, D>): { liga: Liga; malos: s
     } else if (k.startsWith('jornada-')) {
       for (const x of lista(d.partidos)) {
         const i = n.partidos.findIndex((y) => y.l === x.l && y.v === x.v); if (i < 0 || (x.f !== undefined && !FECHA.test(txt(x.f))) || (x.h && !HORA.test(txt(x.h))) || (x.gl !== undefined && x.gl !== null && !(ent(x.gl) && ent(x.gv)))) { malos.push(`${k}: ${txt(x.l)}-${txt(x.v)}`); continue; }
-        const est = x.est === 'retirado' || x.est === 'suspendido' ? x.est : undefined, p: PartidoL = { ...n.partidos[i], ...(x.f ? { f: txt(x.f) } : {}), ...(x.h ? { h: txt(x.h) } : {}), est }; if (ent(x.gl) && ent(x.gv) && !est) { p.gl = x.gl; p.gv = x.gv; } if (est === undefined && n.partidos[i].est === 'retirado') p.est = 'retirado'; if (!p.est) delete p.est; n.partidos[i] = p;
+        const est = x.est === 'retirado' || x.est === 'suspendido' || x.est === 'aplazado' ? x.est : undefined, p: PartidoL = { ...n.partidos[i], ...(x.f ? { f: txt(x.f) } : {}), ...(x.h ? { h: txt(x.h) } : {}), est }; if (ent(x.gl) && ent(x.gv) && !est) { p.gl = x.gl; p.gv = x.gv; } if (est === undefined && n.partidos[i].est === 'retirado') p.est = 'retirado'; if (!p.est) delete p.est; const v = n.partidos[i], mo = txt(x.motivo, 200); if (mo) p.motivo = mo; if (FECHA.test(txt(x.antes))) p.antes = txt(x.antes); else if (!jugadoL(v) && seAplaza(v.f, p.f)) p.antes = v.antes ?? v.f; n.partidos[i] = p;
       }
     } else if (k.startsWith('comite-')) {
       const f = k.slice(7), xs = lista(d.sanciones).map((x) => ({ f, eq: txt(x.eq), n: x.eq === L.propio ? txt(x.n) : '', partidos: x.partidos as number, ...(ent(x.dorsal) && x.dorsal ? { dorsal: x.dorsal } : {}) }));
@@ -33,7 +34,7 @@ export function juntar(L: Liga, docs: Record<string, D>): { liga: Liga; malos: s
 /** Qué ha cambiado, contado en frases cortas. */
 export function novedades(a: Estado, b: Estado): string[] {
   const A = a.liga, B = b.liga; if (!A || !B) return []; const r: string[] = [], fa = filaL(A, A.propio), fb = filaL(B, B.propio);
-  for (const x of mios(B)) { const y = A.partidos.find((z) => z.l === x.l && z.v === x.v), riv = nombreL(B, x.l === B.propio ? x.v : x.l); if (jugadoL(x) && !(y && jugadoL(y))) r.push(`Resultado contra ${riv}: ${x.l === B.propio ? `${x.gl} a ${x.gv}` : `${x.gv} a ${x.gl}`}.`); else if (!jugadoL(x) && y && x.est !== y.est && x.est) r.push(`El partido contra ${riv} está ${x.est === 'retirado' ? 'anulado: el rival se retira' : 'suspendido'}.`); else if (!jugadoL(x) && y && (x.f !== y.f || (x.h && x.h !== y.h))) r.push(`Cambia el partido contra ${riv}: ${enTexto(x.f)}${x.h ? `, ${x.h}` : ''}.`); }
+  for (const x of mios(B)) { const y = A.partidos.find((z) => z.l === x.l && z.v === x.v), riv = nombreL(B, x.l === B.propio ? x.v : x.l); if (jugadoL(x) && !(y && jugadoL(y))) r.push(`Resultado contra ${riv}: ${x.l === B.propio ? `${x.gl} a ${x.gv}` : `${x.gv} a ${x.gl}`}.`); else if (!jugadoL(x) && y && x.est !== y.est && x.est) r.push(`El partido contra ${riv} del ${enTexto(x.f)} ${x.est === 'retirado' ? 'no se juega' : `queda ${x.est}`}. ${motivoL(B, x)}`); else if (!jugadoL(x) && y && (x.f !== y.f || (x.h && x.h !== y.h))) r.push(`${seAplaza(x.f, y.f) ? 'Aplazado' : 'Cambia'} el partido contra ${riv}: ${enTexto(x.f)}${x.h ? `, ${x.h}` : ''}.${seAplaza(x.f, y.f) && x.motivo ? ` ${x.motivo}` : ''}`); }
   if (fa && fb && fa.pos !== fb.pos) r.push(`${fb.pos < fa.pos ? 'Subís' : 'Bajáis'} del ${fa.pos}.º al ${fb.pos}.º.`);
   const sa = new Set(sancionados(a).map((x) => x.id + x.f)); for (const s of sancionados(b)) if (!sa.has(s.id + s.f)) { const j = b.jugadores.find((x) => x.id === s.id)!; r.push(`Sancionado: ${j.mote || j.nombre}, ${s.quedan === 1 ? 'un partido' : `${s.quedan} partidos`}.`); }
   const n = b.jugadores.length - a.jugadores.length; if (n > 0) r.push(n === 1 ? 'Hay un jugador nuevo en la plantilla oficial.' : `Hay ${n} jugadores nuevos en la plantilla oficial.`);
@@ -42,7 +43,7 @@ export function novedades(a: Estado, b: Estado): string[] {
 /** Aplica una lectura nueva, una sola vez. */
 export function aplicaLectura(e: Estado, docs: Record<string, D>): Estado {
   const u = txt(docs.estado?.ultima, 30); if (!e.liga || !u || u <= (e.liga.ultima ?? '') || docs.estado?.propio !== e.liga.propio) return e;
-  const { liga } = juntar(e.liga, docs), n = sincroniza(e, { ...liga, fecha: u.slice(0, 10), ultima: u }), nov = novedades(e, n); return { ...n, liga: { ...n.liga!, novedades: nov.length ? nov : e.liga.novedades } };
+  const { liga } = juntar(e.liga, docs), c = ponHoras(e.citas, docs.citas?.lista), n = sincroniza(e, { ...liga, fecha: u.slice(0, 10), ultima: u }), nov = [...novedades(e, n), ...c.dice].slice(0, 8); return { ...n, ...(c.citas ? { citas: c.citas } : {}), liga: { ...n.liga!, novedades: nov.length ? nov : e.liga.novedades } };
 }
 let docs: Record<string, D> = {}, reloj = 0;
 const ocupado = (e: Estado) => !!e.campo || e.partidos.some((x) => x.estado === 'juego' || x.estado === 'pausa');

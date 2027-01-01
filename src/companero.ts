@@ -1,10 +1,10 @@
 // Lo que el compañero sabe de tu día: programa, plantilla por dorsal, material, partido y gestiones. Sin nombres ni salud.
-import { llama } from './modelo';
+import { llama, type Partido } from './modelo';
 import { cuentaLiga, rivalDe, sancionados } from './liga';
 import { visibles, todas } from './evolucion';
 import type { Estado, Sesion } from './modelo';
 import { enPalabras, falta, materialSesion } from './material';
-import { aLas, confirman, proximo, pueden, quedada, semanaDe } from './partidos';
+import { aLas, confirman, proximo, pueden, quedada, semanaDe, porQueNo, sinJugar } from './partidos';
 import { comparaSistemas, NIVEL, RASGOS, SEGUNSIS, vistos } from './perfil';
 import { enPrograma } from './programa';
 import { deIso, DIAS, enTexto, iso, suma } from './reglas';
@@ -16,6 +16,12 @@ const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 export function cuentaSesion(e: Estado, s: Sesion): string {
   const m = materialSesion(s, todas(e), gente(e)), f = falta(e, m);
   return [`${cap(enTexto(s.fecha))}, a las ${s.hora}. ${s.objetivo}. ${suma(s.bloques)} minutos.`, s.bloques.map((b, i) => `${i + 1}. ${b.titulo}, ${b.minutos} minutos.`).join('\n'), `Material: ${enPalabras(m)}.${f.length ? ` Ojo, ${f.join('; ')}.` : ''}`, ...(s.guion ? [`Para empezar: «${s.guion.charla}»`, `Fíjate en esto: ${s.guion.fijate.slice(0, 2).join(' ')}`] : [])].join('\n\n');
+}
+/** Los partidos que no se juegan o cambian de día, con su motivo. */
+export function cuentaCaidos(e: Estado, hoy = iso(new Date()), pregunta = ''): string {
+  const xs = [...sinJugar(e, hoy), ...e.partidos.filter((p) => p.estado === 'previo' && p.antes && p.fecha >= hoy)]; const pas = e.partidos.filter((p) => p.estado === 'anulado' && p.fecha < hoy).slice(-2);
+  const era = (p: Partido) => (p.estado === 'previo' ? p.antes! : p.fecha), n = Number(pregunta.match(/\b(\d{1,2})\b/)?.[1]), todos = [...pas, ...xs], ese = n ? todos.filter((p) => +era(p).slice(8) === n) : [];
+  return (ese.length ? ese : todos).map((p) => `${cap(enTexto(era(p)))}, ${p.casa ? 'en casa contra' : 'fuera, contra'} ${p.rival || 'un rival'}: ${p.estado === 'previo' ? `se aplazó. ${p.motivo ? porQueNo(p).split('. ').slice(1).join('. ') : 'No sé el motivo.'} Ahora es el ${enTexto(p.fecha)}, ${aLas(p)}.` : porQueNo(p).replace(/^./, (c) => c.toLowerCase())}`).join('\n\n') || 'No tengo ningún partido anulado ni aplazado.';
 }
 export function cuentaPartido(e: Estado, hoy = iso(new Date())): string {
   const p = proximo(e, hoy); if (!p) return 'No tienes ningún partido apuntado.'; const c = confirman(p), hay = Object.keys(p.confirma ?? {}).length;

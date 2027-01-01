@@ -109,11 +109,11 @@ export interface EventoP { id: string; parte: number; seg: number; tipo: TipoEv;
 export interface Partido {
   id: string; fecha: string; hora: string; rival: string; casa: boolean; tipo: 'liga' | 'copa' | 'amistoso' | 'torneo'; lugar: string; cesped: string; clima: string; equipacion: string;
   partes: number; minutos: number; minimo: number; sistema: string; convocados: string[]; motivos: Record<string, string>; once: Record<string, string>; capitan: string; arbitro: string;
-  eventos: EventoP[]; parte: number; estado: 'previo' | 'juego' | 'pausa' | 'acabado'; ini: number | null; acum: number; duraciones: number[]; plan: string; charla: string; notas: string; prioridades: string[]; jugadas: string[]; quedada?: string; confirma?: Record<string, 'si' | 'no' | 'duda'>; final?: [number, number]; jornada?: number; rivalId?: string;
+  eventos: EventoP[]; parte: number; /** Anulado: no se juega. Aplazado: se jugará, sin fecha todavía. */ estado: 'previo' | 'juego' | 'pausa' | 'acabado' | 'anulado' | 'aplazado'; /** Por qué no se juega o cambia de día. */ motivo?: string; /** Fecha que tenía antes de aplazarse. */ antes?: string; ini: number | null; acum: number; duraciones: number[]; plan: string; charla: string; notas: string; prioridades: string[]; jugadas: string[]; quedada?: string; confirma?: Record<string, 'si' | 'no' | 'duda'>; final?: [number, number]; jornada?: number; rivalId?: string;
 }
 // --- Liga: calendario, clasificación y sanciones publicadas por la federación
 export interface EquipoL { id: string; n: string; oficial: string; campo: string; dir: string; cesped: string; uno: string; dos: string; retirado?: boolean }
-export interface PartidoL { j: number; f: string; h?: string; l: string; v: string; gl?: number; gv?: number; est?: 'retirado' | 'suspendido' }
+export interface PartidoL { j: number; f: string; h?: string; l: string; v: string; gl?: number; gv?: number; est?: 'retirado' | 'suspendido' | 'aplazado'; motivo?: string; antes?: string }
 export interface FilaL { eq: string; pos: number; pts: number; pj: number; g: number; e: number; p: number; gf: number; gc: number; racha: string }
 export interface Liga { nombre: string; temporada: string; fecha: string; jornada: number; propio: string; fuente: string; equipos: EquipoL[]; partidos: PartidoL[]; tabla: FilaL[]; goleadores: { n: string; eq: string; pj: number; g: number; pen: number }[]; sanciones: { f: string; eq: string; n: string; partidos: number; dorsal?: number }[]; plantilla?: { d: number; n: string; p: string }[]; ultima?: string; novedades?: string[]; cierra?: string[]; abre?: [string, string, string, string][] }
 // --- Curso
@@ -129,6 +129,8 @@ export interface Plan { id: string; fecha: string; titulo: string; partidoId?: s
 export interface DiaPlan { objetivo: string; contenidos: string[]; rpe: number; porque: string }
 export interface SemanaPlan { lunes: string; propio: number; prioridades: { t: string; porque: string; de: 'propio' | 'rival' }[]; dias: Record<string, DiaPlan> }
 export interface Creador { turnos: { id: string; de: 'yo' | 'agente'; t: string }[]; tareas: Tarea[] }
+/** Un plan tuyo fuera del equipo. Sin hora, `opciones` dice en qué días y horas puede caer. */
+export interface Cita { id: string; t: string; f: string; h?: string; dura?: number; viaje?: number; lugar?: string; nota?: string; opciones?: { f: string; hs: string[] }[]; de?: string }
 /** Papeleo y recados del equipo. */
 export interface Gestion { id: string; t: string; grupo: string; vence: string; hecho: boolean; nota: string }
 export interface Repaso { lunes: string; bien: string; mal: string; cambio: string }
@@ -143,7 +145,7 @@ export interface Estado {
   jugadas: Jugada[]; ocultas: string[]; ajustes: Ajustes; saberes: Saber[]; apagadas: string[]; propuestas: Propuesta[]; mejoras: Mejora[];
   gobierno: Gobierno; charla: Turno[]; escenarios: Record<string, { plan: string; jugada: string }>;
   partidos: Partido[]; curso: Curso; videos: VideoP[]; etiquetas: Etiqueta[]; modelo: Partial<Record<Momento, string>>; enviados: Enviado[]; avisosOff: string[];
-  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean; liga?: Liga; chatOtros?: string[]; marca?: string; sustituye?: string; retoca?: { desde: string; fechas: string[] }; libres?: string[];
+  id: string; principios: string[]; planes: Plan[]; semanas: SemanaPlan[]; creador: Creador; gestiones: Gestion[]; repasos: Repaso[]; preparado?: string; enVoz?: boolean; liga?: Liga; chatOtros?: string[]; marca?: string; sustituye?: string; retoca?: { desde: string; fechas: string[]; hasta?: string; hora?: [string, string] }; citas?: Cita[]; libres?: string[];
 }
 
 let cuenta = 0;

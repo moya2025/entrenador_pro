@@ -41,6 +41,19 @@ Al pegar una jornada cambian fecha, hora y resultado de tus partidos. Tu lista, 
 
 En Semana, «Ese día no hay entreno». La sesión pasa al siguiente día y el resto del programa se mueve detrás, tal como lo tengas editado. Lo ya entrenado no se toca. En Chat del equipo sale el mensaje para avisar.
 
+## Un partido que no se juega
+
+1. Abre el partido y pulsa «No se juega ese día».
+2. Elige si se aplaza o se cancela y escribe por qué.
+3. Si ya hay fecha nueva, ponla. Si no, déjala vacía: seguirá a la vista como aplazado.
+4. Pulsa «Copiar aviso para el grupo» y pégalo donde habléis.
+
+Si lo anula la federación, aparece solo. Cuando su web no dice el motivo, la aplicación tampoco se lo inventa.
+
+## Mi agenda
+
+Apunta aquí lo que no es del equipo: un partido al que quieres ir, un viaje, una cena. Pon la duración y el viaje, y cada plan te dirá «Puedes ir», «Llegas justo» o «Coincide». Los partidos del equipo cuentan desde la hora de llegada hasta la ducha.
+
 ## Motes, fotos y carteles
 
 - **Mote:** en la ficha del jugador. Sale en la pizarra, la convocatoria y los carteles, y sirve para reconocerle en el chat. El informe lleva nombre y mote.

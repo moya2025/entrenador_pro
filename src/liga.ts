@@ -1,6 +1,6 @@
 // La liga del equipo: calendario, clasificación, goleadores y sanciones. Los datos los trae quien entrena; aquí se leen y se cruzan.
 import { GUION } from './programa';
-import { marcador, partidoNuevo } from './partidos';
+import { marcador, partidoNuevo, seJuega } from './partidos';
 import { jugadorNuevo, nuevoId, type EquipoL, type Estado, type FilaL, type Liga, type Partido, type PartidoL } from './modelo';
 import { deIso, enTexto } from './reglas';
 
@@ -16,6 +16,10 @@ const color = (t: string) => { const s = llano(t).split(',')[0]; return COLORES.
 /** Fuera de casa cambia quien visita. */
 export const ropa = (L: Liga, rival: string, casa: boolean) => { const yo = equipoL(L, L.propio), r = equipoL(L, rival); if (!yo || !r) return ''; return !casa && yo.dos && color(yo.uno) === color(r.uno) ? yo.dos : yo.uno; };
 
+/** El motivo, si se sabe. Si no, lo que se puede decir sin inventar. */
+export const motivoL = (L: Liga, x: PartidoL) => x.motivo || (x.est === 'retirado' ? `${nombreL(L, [x.l, x.v].find((q) => equipoL(L, q)?.retirado) ?? otro(L, x))} se ha retirado de la competición.` : x.est ? `En la web de la federación consta como ${x.est}. No pone el motivo.` : undefined);
+/** Más de cuatro días de diferencia es un aplazamiento; menos, el ajuste normal entre sábado y domingo. */
+export const seAplaza = (a: string, b: string) => Math.abs(+deIso(a) - +deIso(b)) > 4 * 864e5;
 /** Con partidos en sábado, los textos ya escritos no pueden decir «domingo». */
 const sinDomingo = (t?: string) => t?.replace(/\bdel domingo\b/g, 'del partido').replace(/\bel domingo\b/g, 'en el partido') ?? '';
 /** Cierra las gestiones que ya no hacen falta y abre las nuevas, sin repetir. */
@@ -26,10 +30,12 @@ export function sincroniza(e: Estado, L: Liga): Estado {
   let ps = [...e.partidos];
   for (const x of mios(l)) {
     const rid = otro(l, x), r = equipoL(l, rid)!, casa = x.l === l.propio, i = ps.findIndex((p) => p.casa === casa && (p.rivalId === rid || (!p.rivalId && Math.abs(+deIso(p.fecha) - +deIso(x.f)) < 9 * 864e5 && (llano(p.rival).includes(llano(r.n).split(' ').filter((w) => w.length > 3)[0] ?? '?') || llano(p.rival) === llano(r.oficial))))), ya = ps[i];
-    if (x.est === 'retirado') { if (ya?.estado === 'previo') ps.splice(i, 1); continue; }
     const base = { fecha: x.f, hora: x.h ?? ya?.hora ?? '', rival: r.n, rivalId: rid, jornada: x.j, lugar: casa ? equipoL(l, l.propio)!.campo : r.campo, cesped: casa ? equipoL(l, l.propio)!.cesped : r.cesped }, fin = jugadoL(x) ? { estado: 'acabado' as const, final: (casa ? [x.gl!, x.gv!] : [x.gv!, x.gl!]) as [number, number] } : {};
-    if (!ya) ps.push({ ...partidoNuevo(e, x.f), ...base, hora: x.h ?? '', casa, equipacion: ropa(l, rid, casa), convocados: [], ...fin });
-    else if (ya.estado === 'previo') ps[i] = { ...ya, ...base, equipacion: ya.rivalId ? ya.equipacion : ropa(l, rid, casa), ...fin };
+    // No se borra: queda a la vista, con su motivo. Si lo has escrito tú, se respeta.
+    if (x.est && !jugadoL(x)) { const vx = v?.partidos.find((z) => z.l === x.l && z.v === x.v), suyo = ya?.motivo && !(vx && ya.motivo === motivoL(v!, vx)) ? ya.motivo : '', no = { estado: x.est === 'retirado' ? 'anulado' as const : 'aplazado' as const, antes: x.antes, motivo: suyo || motivoL(l, x) }; if (!ya) ps.push({ ...partidoNuevo(e, x.f), ...base, hora: x.h ?? '', casa, equipacion: ropa(l, rid, casa), convocados: [], ...no }); else if (ya.estado === 'previo' || !seJuega(ya)) ps[i] = { ...ya, ...base, ...no }; continue; }
+    if (!ya) ps.push({ ...partidoNuevo(e, x.f), ...base, hora: x.h ?? '', casa, equipacion: ropa(l, rid, casa), convocados: [], ...(x.antes ? { antes: x.antes, motivo: x.motivo } : {}), ...fin });
+    else if (!seJuega(ya)) ps[i] = 'estado' in fin ? { ...ya, ...base, ...fin } : ya.estado === 'aplazado' && x.f !== ya.fecha ? { ...ya, ...base, estado: 'previo', antes: ya.antes ?? ya.fecha, motivo: ya.motivo || x.motivo } : { ...ya, jornada: x.j, rivalId: rid };
+    else if (ya.estado === 'previo') ps[i] = { ...ya, ...base, ...(x.antes || (ya.rivalId && seAplaza(ya.fecha, x.f)) ? { antes: ya.antes ?? x.antes ?? ya.fecha, motivo: ya.motivo || x.motivo } : {}), equipacion: ya.rivalId ? ya.equipacion : ropa(l, rid, casa), ...fin };
     else if (ya.estado === 'acabado' && !ya.eventos.length && 'final' in fin) ps[i] = { ...ya, jornada: x.j, rivalId: rid, final: fin.final };
     else ps[i] = { ...ya, jornada: x.j, rivalId: rid };
   }
@@ -101,7 +107,7 @@ export function leerPegado(texto: string, L: Liga, hoy: string): Leido | null {
   const eq = [...s.matchAll(/@([a-z]+)@/g)]; let l = L, n = 0;
   for (let k = 0; k + 1 < eq.length; k++) {
     const a = eq[k], b = eq[k + 1], x = l.partidos.find((y) => y.l === a[1] && y.v === b[1]); if (!x) continue;
-    const mid = s.slice(a.index + a[0].length, b.index), fin = s.slice(b.index + b[0].length, eq[k + 2]?.index ?? s.length), m1 = mid.match(/ (\d{1,2}) (?!de )/), f1b = fin.match(/^\D{0,12}(\d{1,2}) (?!de |\w+ de 20)/), dos = fin.match(/^ (\d{1,2}) ?-? ?(\d{1,2}) /), h = fin.match(/(\d{1,2}:\d\d)/)?.[1] ?? mid.match(/(\d{1,2}:\d\d)/)?.[1], r = m1 && f1b ? [+m1[1], +f1b[1]] : !m1 && dos ? [+dos[1], +dos[2]] : null, d = dia(a.index), est = /retirad/.test(fin.slice(0, 60)) ? 'retirado' as const : /suspendid|aplazad/.test(fin.slice(0, 60)) ? 'suspendido' as const : undefined;
+    const mid = s.slice(a.index + a[0].length, b.index), fin = s.slice(b.index + b[0].length, eq[k + 2]?.index ?? s.length), m1 = mid.match(/ (\d{1,2}) (?!de )/), f1b = fin.match(/^\D{0,12}(\d{1,2}) (?!de |\w+ de 20)/), dos = fin.match(/^ (\d{1,2}) ?-? ?(\d{1,2}) /), h = fin.match(/(\d{1,2}:\d\d)/)?.[1] ?? mid.match(/(\d{1,2}:\d\d)/)?.[1], r = m1 && f1b ? [+m1[1], +f1b[1]] : !m1 && dos ? [+dos[1], +dos[2]] : null, d = dia(a.index), est = /retirad/.test(fin.slice(0, 60)) ? 'retirado' as const : /aplazad/.test(fin.slice(0, 60)) ? 'aplazado' as const : /suspendid/.test(fin.slice(0, 60)) ? 'suspendido' as const : undefined;
     if (r || h || est) { n++; l = { ...l, partidos: l.partidos.map((y) => (y === x ? { ...y, ...(d ? { f: d } : {}), ...(h ? { h: h.padStart(5, '0') } : {}), ...(r && !est ? { gl: r[0], gv: r[1], est: undefined } : est ? { est } : {}) } : y)) }; k++; }
   }
   return n ? { tipo: 'partidos', n, liga: { ...l, fecha: hoy } } : null;

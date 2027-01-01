@@ -4,7 +4,8 @@ import { proponerDeDatos, propuesta, resumen, sanear, todas } from '../evolucion
 import { MOMENTOS, type Cambio, type Estado, type Momento, type Propuesta, type Sesion, type Tarea } from '../modelo';
 import { enlace, ESTIRAR, guiaDe, VIDEO_ESTIRAR, videosDe } from '../contenido/aprende';
 import { DIAS, enTexto, iso } from '../reglas';
-import { contexto, cuentaGestiones, cuentaOnce, cuentaPartido, cuentaRival, cuentaSanciones, cuentaSemana, cuentaSesion, gente, siguiente } from '../companero';
+import { cuentaAgenda } from '../agenda';
+import { contexto, cuentaGestiones, cuentaOnce, cuentaPartido, cuentaRival, cuentaSanciones, cuentaSemana, cuentaSesion, gente, siguiente, cuentaCaidos } from '../companero';
 import { enPalabras, falta, IDEAS, materialSesion } from '../material';
 import { proximo } from '../partidos';
 import { buscar, type Trozo } from '../saber';
@@ -47,6 +48,8 @@ function deMiDia(e: Estado, q: string, s: string, pantalla: string): Respuesta |
   if (/(entren|sesion|toca|trabaj)/.test(s) && !/como (se )?entren|cambiarias/.test(s) && (ses || f)) return ses ? di(cuentaSesion(e, ses), [{ t: 'Abrir la sesión', h: '#sesion-' + ses.fecha }]) : di(`No hay sesión para el ${enTexto(f)}.`, [{ t: 'Prepararla', h: '#sesion-' + f }]);
   if (/(digo|decir|charla|hablo).*(hoy|martes|jueves|empezar|principio|sesion|entren)/.test(s) && ses?.guion) return di(`«${ses.guion.charla}»\n\nY al acabar: ${ses.guion.cierre}`, [{ t: 'Abrir la sesión', h: '#sesion-' + ses.fecha }]);
   if (/alinea|\bonce\b|que sistema|quien juega|formacion/.test(s)) return di(cuentaOnce(e), [{ t: 'Conocer y alinear', h: '#conocer' }]);
+  if (e.citas?.length && (/mi agenda|mis planes|abono|me coincide|puedo ir al/.test(s) || e.citas.some((c) => { const w = llano(c.t).split(/[^a-z]+/)[0]; return w.length > 5 && s.includes(w); }))) return di(cuentaAgenda(e, iso(new Date())), [{ t: 'Abrir mi agenda', h: '#agenda' }]);
+  if (/partid|\bjornada\b|contra /.test(s) && /cancel|anul|aplaz|posterg|suspend|retir|no se juega|no jugamos|que paso con/.test(s)) return di(cuentaCaidos(e, undefined, s), [{ t: 'Ver los partidos', h: '#partidos' }]);
   if (/sancion|suspendid/.test(s)) return di(cuentaSanciones(e), [{ t: 'Ver sanciones', h: '#liga' }]);
   if (e.liga && /clasificacion|\bliga\b|\btabla\b|que puesto|puntos (tenemos|llevamos)|como vamos/.test(s) && !/semana/.test(s)) return di(cuentaLiga(e.liga), [{ t: 'Abrir la liga', h: '#liga' }]);
   if (e.liga && /(como (es|juega|son|viene)|que sabes|hablame|datos|info).*(rival|contrario|proximo)/.test(s)) return di(cuentaRival(e), [{ t: 'Ver la liga', h: '#liga' }]);

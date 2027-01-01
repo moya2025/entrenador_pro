@@ -2,7 +2,7 @@
 
 Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a sénior: semana, tareas, sesiones, partidos, vídeo, seguimiento de cada jugador y el curso UEFA C. Funciona sin conexión y se conecta, si quieres, a cualquier IA.
 
-**Versión 1.4.0.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
+**Versión 1.5.0.** Abrir: <https://moya2025.github.io/entrenador_pro/>. Funciona en el navegador de iPad, iPhone, Android y ordenador, y se instala sin tienda.
 
 ## Qué hace
 
@@ -24,7 +24,8 @@ Cuerpo técnico en la tablet para entrenadores de fútbol, de prebenjamines a s�
 | Carteles | Convocatoria, día de partido y resultado como imagen, con tu escudo y tus colores |
 | Chat del equipo | Mensajes listos para el grupo y lectura de las respuestas desde el chat exportado, sin entrar en WhatsApp |
 | Jugadas | Pasos, animación, espacios y campo en 3D |
-| Partidos | Convocatoria con aviso y confirmaciones, once, directo, minutos, árbitros y pospartido |
+| Mi agenda | Tus planes fuera del equipo, cruzados con entrenamientos y partidos: puedes ir, llegas justo o coincide |
+| Partidos | Anulados y aplazados a la vista, con su motivo. Convocatoria con aviso y confirmaciones, once, directo, minutos, árbitros y pospartido |
 | Plan de partido | Cruza tu modelo con el análisis del rival. Charla y presentación |
 | Análisis de vídeo e informes | Marcar, dibujar, cortar clips, propuestas de la IA e informe en láminas |
 | Mi curso UEFA | Horas, prácticas, proyecto, plazos y autoevaluación |

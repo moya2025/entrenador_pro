@@ -17,7 +17,7 @@ DISP = {
     'android': dict(viewport=dict(width=1280, height=800), device_scale_factor=1, has_touch=True, is_mobile=True),
     'chico': dict(viewport=dict(width=320, height=640), device_scale_factor=2, has_touch=True, is_mobile=True),
 }
-PANT = ['inicio', 'equipo', 'equipo-mio', 'equipo-modelo', 'equipos', 'copia', 'seguimiento', 'persona', 'comunicar', 'charlas', 'mensajes', 'semana', 'sesiones', 'sesion', 'creador', 'creadas', 'disenador', 'tareas-base', 'tarea', 'porteros', 'jugadas', 'jugada-j-contra', 'jugada3d', 'liga', 'chat', 'partidos', 'partidos-minutos', 'partido', 'planes', 'plan', 'lamina', 'video', 'analisis', 'informes', 'curso', 'biblioteca', 'biblioteca-fuentes', 'asistente', 'propuestas', 'avisos', 'motores', 'conexion', 'instalar', 'conocer', 'gestiones', 'revision', 'programa', 'material', 'campo']
+PANT = ['inicio', 'agenda', 'equipo', 'equipo-mio', 'equipo-modelo', 'equipos', 'copia', 'seguimiento', 'persona', 'comunicar', 'charlas', 'mensajes', 'semana', 'sesiones', 'sesion', 'creador', 'creadas', 'disenador', 'tareas-base', 'tarea', 'porteros', 'jugadas', 'jugada-j-contra', 'jugada3d', 'liga', 'chat', 'partidos', 'partidos-minutos', 'partido', 'planes', 'plan', 'lamina', 'video', 'analisis', 'informes', 'curso', 'biblioteca', 'biblioteca-fuentes', 'asistente', 'propuestas', 'avisos', 'motores', 'conexion', 'instalar', 'conocer', 'gestiones', 'revision', 'programa', 'material', 'campo']
 
 with sync_playwright() as p:
     nav = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])

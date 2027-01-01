@@ -14,11 +14,19 @@ export function partidoNuevo(e: Estado, fecha: string): Partido {
   return { id: nuevoId(), fecha, hora: '11:00', rival: e.equipo.rival, casa: true, tipo: 'liga', lugar: '', cesped: 'artificial', clima: '', equipacion: '', partes: f.partes, minutos: f.minutos, minimo: Math.round(f.partes * f.minutos / 3), sistema: e.equipo.sistema && SISTEMAS[e.equipo.sistema]?.tam === SISTEMAS[f.sistema].tam ? e.equipo.sistema : f.sistema, convocados: pueden(e).map((j) => j.id), motivos: {}, once: {}, capitan: '', arbitro: '', eventos: [], parte: 1, estado: 'previo', ini: null, acum: 0, duraciones: [], plan: '', charla: '', notas: '', prioridades: ['', '', ''], jugadas: [] };
 }
 
+/** Sigue en pie: ni anulado ni aplazado sin fecha. */
+export const seJuega = (p: Pick<Partido, 'estado'>) => p.estado !== 'anulado' && p.estado !== 'aplazado';
+/** El partido de un día. Si hay uno anulado y otro que sí se juega, manda el que se juega. */
+export const delDia = (e: Pick<Estado, 'partidos'>, f: string) => { const xs = e.partidos.filter((p) => p.fecha === f); return xs.find(seJuega) ?? xs[0]; };
+/** Por qué no se juega, o de qué día viene. */
+export const porQueNo = (p: Partido) => `${p.estado === 'anulado' ? 'No se juega' : p.estado === 'aplazado' ? 'Aplazado, sin fecha nueva' : `Aplazado: era el ${enTexto(p.antes ?? p.fecha)}`}. ${p.motivo?.trim().replace(/([^.!?…])$/, '$1.') || 'No sé el motivo. Escríbelo tú cuando te lo digan.'}`;
+/** Los que no se juegan o han cambiado de día, desde hoy. */
+export const sinJugar = (e: Pick<Estado, 'partidos'>, hoy: string, hasta = '9999') => e.partidos.filter((p) => !seJuega(p) && (p.estado === 'aplazado' || p.fecha >= hoy) && p.fecha <= hasta).sort((a, b) => a.fecha.localeCompare(b.fecha));
 /** Segundos jugados en la parte actual. */
 export const segundos = (p: Partido, ahora = Date.now()) => p.acum + (p.ini ? Math.max(0, (ahora - p.ini) / 1000) : 0);
 const inicioDe = (p: Partido, parte: number) => p.duraciones.slice(0, parte - 1).reduce((a, b) => a + b, 0);
 const absoluto = (p: Partido, ev: EventoP) => inicioDe(p, ev.parte) + ev.seg;
-export const total = (p: Partido, ahora = Date.now()) => p.estado === 'previo' ? 0 : p.duraciones.reduce((a, b) => a + b, 0) + (p.estado === 'acabado' ? 0 : segundos(p, ahora));
+export const total = (p: Partido, ahora = Date.now()) => p.estado === 'previo' || !seJuega(p) ? 0 : p.duraciones.reduce((a, b) => a + b, 0) + (p.estado === 'acabado' ? 0 : segundos(p, ahora));
 /** Minuto como se dice en el campo: 40+2. */
 export function minuto(p: Partido, ev: Pick<EventoP, 'parte' | 'seg'>): string { const n = Math.floor(ev.seg / 60) + 1, b = (ev.parte - 1) * p.minutos; return n > p.minutos ? `${b + p.minutos}+${n - p.minutos}` : String(b + n); }
 export const ordenar = (p: Partido) => p.eventos.map((ev, i) => ({ ev, i })).sort((a, b) => absoluto(p, a.ev) - absoluto(p, b.ev) || a.i - b.i).map((x) => x.ev);
@@ -85,12 +93,14 @@ export function textoConvocatoria(e: Estado, p: Partido): string {
   const q = e.equipo;
   return [`CONVOCATORIA. ${q.nombre}`, '', `${p.casa ? 'Contra' : 'En el campo de'} ${p.rival || '[rival]'}`, `${enTexto(p.fecha).replace(/^./, (c) => c.toUpperCase())}, ${aLas(p)}`, `Llegada: ${quedada(p) || '[hora]'}`, `Campo: ${p.lugar || '[campo]'}`, ...(p.equipacion ? [`Ropa: ${p.equipacion}`] : []), '', 'Convocados:', ...(linea(e, p.convocados).length ? linea(e, p.convocados) : ['[lista]']), '', 'Contestad hoy: VOY o NO PUEDO. Traed agua, espinilleras y las botas para ese césped.', ...(q.entrenador ? ['', q.entrenador] : [])].join('\n');
 }
+/** Mensaje para el grupo cuando un partido se cae o cambia de día. */
+export const textoNoSeJuega = (e: Estado, p: Partido) => [p.estado === 'previo' ? `CAMBIO DE DÍA. ${e.equipo.nombre}` : `NO SE JUEGA. ${e.equipo.nombre}`, '', `El partido ${p.casa ? 'contra' : 'en el campo de'} ${p.rival || 'nuestro rival'} del ${enTexto(p.antes ?? p.fecha)} ${p.estado === 'anulado' ? 'no se juega' : 'se aplaza'}.`, ...(p.motivo?.trim() ? [`Motivo: ${p.motivo.trim()}`] : []), ...(p.estado === 'previo' ? ['', `Nueva fecha: ${enTexto(p.fecha)}, ${aLas(p)}.`] : p.estado === 'aplazado' ? ['', 'Os aviso cuando haya fecha nueva.'] : []), ...(e.equipo.entrenador ? ['', e.equipo.entrenador] : [])].join('\n');
 export const confirman = (p: Partido) => { const c = p.confirma ?? {}, de = (k: string) => p.convocados.filter((id) => c[id] === k); return { si: de('si'), no: de('no'), duda: de('duda'), falta: p.convocados.filter((id) => !c[id]) }; };
 export const textoRecordatorio = (e: Estado, p: Partido) => `Me falta saber si venís ${p.rival ? `contra ${p.rival}` : 'al partido'} el ${enTexto(p.fecha)}.${quedada(p) ? ` Llegada a las ${quedada(p)}.` : ''}\n\n${linea(e, [...confirman(p).falta, ...confirman(p).duda]).join('\n')}\n\nContestad hoy, por favor. Si no podéis, no pasa nada: necesito saberlo para avisar a otro.`;
-export const proximo = (e: Pick<Estado, 'partidos'>, hoy: string) => e.partidos.filter((p) => p.estado !== 'acabado' && p.fecha >= hoy).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))[0];
+export const proximo = (e: Pick<Estado, 'partidos'>, hoy: string) => e.partidos.filter((p) => p.estado !== 'acabado' && seJuega(p) && p.fecha >= hoy).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))[0];
 /** La semana, con los partidos reales por encima del día habitual. */
 export function semanaDe(e: Pick<Estado, 'equipo' | 'partidos'> & Partial<Pick<Estado, 'libres' | 'sesiones'>>, d: Date): DiaSemana[] {
-  const s = semana(e.equipo, d), cargado = e.partidos.filter((p) => p.estado === 'previo').length > 2, hay = e.partidos.filter((p) => s.some((x) => x.fecha === p.fecha));
-  return s.map((x) => { const p = hay.find((y) => y.fecha === x.fecha); if (p) return { ...x, tipo: 'partido', carga: 100, foco: `${p.rival ? `Contra ${p.rival}` : 'Partido'}`, momentos: ['partido'] }; const ses = e.sesiones?.find((y) => y.fecha === x.fecha); if (ses && x.tipo !== 'entreno') return { ...x, tipo: 'entreno', carga: 60, foco: ses.objetivo }; if (!ses && e.libres?.includes(x.fecha)) return { ...x, tipo: 'descanso', carga: 0, foco: 'Día libre', momentos: [] }; return x.tipo === 'partido' && (hay.length || cargado) ? { ...x, tipo: 'descanso', carga: 0, foco: 'Descanso', momentos: [] } : x; });
+  const s = semana(e.equipo, d), cargado = e.partidos.filter((p) => p.estado === 'previo').length > 2, semanal = e.partidos.filter((p) => s.some((x) => x.fecha === p.fecha)), hay = semanal.filter(seJuega), no = semanal.filter((p) => !seJuega(p));
+  return s.map((x) => { const p = hay.find((y) => y.fecha === x.fecha); if (p) return { ...x, tipo: 'partido', carga: 100, foco: `${p.rival ? `Contra ${p.rival}` : 'Partido'}`, momentos: ['partido'] }; const ses = e.sesiones?.find((y) => y.fecha === x.fecha); if (ses && x.tipo !== 'entreno') return { ...x, tipo: 'entreno', carga: 60, foco: ses.objetivo }; if (!ses && e.libres?.includes(x.fecha)) return { ...x, tipo: 'descanso', carga: 0, foco: 'Día libre', momentos: [] }; const q = no.find((y) => y.fecha === x.fecha); if (q && !ses && x.tipo !== 'entreno') return { ...x, tipo: 'descanso', carga: 0, foco: `${q.estado === 'anulado' ? 'No se juega' : 'Aplazado'}: ${q.rival || 'partido'}`, momentos: [] }; return x.tipo === 'partido' && (hay.length || cargado) ? { ...x, tipo: 'descanso', carga: 0, foco: 'Descanso', momentos: [] } : x; });
 }
 export const hoyIso = () => iso(new Date());
